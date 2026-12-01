@@ -1,32 +1,58 @@
 
 enum AppointmentGroupBy {
+  none,
   day,
   status,
   type,
   staff,
-  resource,
+  // resource,
 }
 
 extension AppointmentGroupByLabel on AppointmentGroupBy {
   String get label {
     switch (this) {
+      case AppointmentGroupBy.none:
+        return 'None';
       case AppointmentGroupBy.day:
-        return 'By Day';
+        return 'Day';
       case AppointmentGroupBy.status:
-        return 'By Status';
+        return 'Status';
       case AppointmentGroupBy.type:
-        return 'By Type';
+        return 'Appointment Type';
       case AppointmentGroupBy.staff:
-        return 'By Staff';
-      case AppointmentGroupBy.resource:
-        return 'By Resource';
+        return 'Staff';
+      // case AppointmentGroupBy.resource:
+      //   return 'Resource';
     }
   }
 }
 
+extension AppointmentGroupByDescription on AppointmentGroupBy {
+  String get description {
+    switch (this) {
+      case AppointmentGroupBy.none:
+        return 'Display as a simple list';
+      case AppointmentGroupBy.day:
+        return 'Group by day';
+      case AppointmentGroupBy.status:
+        return 'Group by status';
+      case AppointmentGroupBy.type:
+        return 'Group by appointment types';
+      case AppointmentGroupBy.staff:
+        return 'Group by staff';
+      // case AppointmentGroupBy.resource:
+      //   return 'Group by resources';
+    }
+  }
+}
+
+
+
 class AppointmentFilterOption {
   final int id;
   final String name;
+
+
 
   const AppointmentFilterOption({
     required this.id,
@@ -52,7 +78,7 @@ class AppointmentFilterModel {
     this.typeIds = const {},
     this.staffIds = const {},
     this.resourceIds = const {},
-    this.groupBy = AppointmentGroupBy.day,
+    this.groupBy = AppointmentGroupBy.none,
   });
 
   AppointmentFilterModel copyWith({

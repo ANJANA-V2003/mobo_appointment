@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 
 import '../models/appointment_filter_model.dart';
 
@@ -31,12 +32,12 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
 
   bool _showGroupBy = false;
 
-  static const List<String> _statusOptions = [
-    'Confirmed',
-    'In Process',
-    'Needs Action',
-    'Completed',
-    'Cancelled',
+  final List<Map<String, String>> statuses = [
+    {'label': 'Request', 'value': 'request'},
+    {'label': 'Booked', 'value': 'booked'},
+    {'label': 'Checked-In', 'value': 'attended'},
+    {'label': 'No Show', 'value': 'no_show'},
+    {'label': 'Cancelled', 'value': 'cancelled'},
   ];
 
   @override
@@ -57,6 +58,7 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
     setState(() {
       _filters = _filters.copyWith(statuses: updated);
     });
+    debugPrint('Updated status selection: $updated');
   }
 
   void _toggleOption({
@@ -87,9 +89,24 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
       lastDate: DateTime(2100),
       builder: (context, child) {
         return Theme(
-          data: Theme.of(context).copyWith(
+          data: ThemeData(
+            useMaterial3: true,
             colorScheme: const ColorScheme.light(
-              primary: AppointmentFilterSheet.primaryColor,
+              primary: AppointmentFilterSheet
+                  .primaryColor, // Selected date circle & OK/Cancel buttons
+              onPrimary: Colors.white, // Text inside selected date circle
+              surface: Colors.white, // Dialog background
+              onSurface: Colors.black87, // Regular date numbers & header text
+            ),
+            datePickerTheme: DatePickerThemeData(
+              backgroundColor: Colors.white, // Dialog background color
+              headerBackgroundColor:
+                  AppointmentFilterSheet.primaryColor, // Top header area
+              headerForegroundColor: Colors.white, // Top header text & icons
+              todayBorder: const BorderSide(
+                color: AppointmentFilterSheet.primaryColor,
+              ),
+              dividerColor: AppointmentFilterSheet.primaryColor,
             ),
           ),
           child: child!,
@@ -117,9 +134,13 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
     setState(() {
       _filters = AppointmentFilterModel.empty();
     });
+
+    widget.onApply(_filters);
+    Navigator.pop(context);
   }
 
   void _apply() {
+    debugPrint('Applying filters: ${_filters.statuses}');
     widget.onApply(_filters);
     Navigator.pop(context);
   }
@@ -268,11 +289,13 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
         Wrap(
           spacing: 10,
           runSpacing: 10,
-          children: _statusOptions.map((status) {
+          children: statuses.map((status) {
+            final value = status['value']!;
+
             return _buildChoiceChip(
-              label: status,
-              selected: _filters.statuses.contains(status),
-              onTap: () => _toggleStatus(status),
+              label: status['label']!,
+              selected: _filters.statuses.contains(value),
+              onTap: () => _toggleStatus(value),
             );
           }).toList(),
         ),
@@ -296,38 +319,38 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
 
         const SizedBox(height: 28),
 
-        _buildOptionSection(
-          title: 'Appointment Type',
-          options: widget.types,
-          selectedIds: _filters.typeIds,
-          onChanged: (value) {
-            setState(() {
-              _filters = _filters.copyWith(typeIds: value);
-            });
-          },
-        ),
-
-        _buildOptionSection(
-          title: 'Staff',
-          options: widget.staff,
-          selectedIds: _filters.staffIds,
-          onChanged: (value) {
-            setState(() {
-              _filters = _filters.copyWith(staffIds: value);
-            });
-          },
-        ),
-
-        _buildOptionSection(
-          title: 'Resource',
-          options: widget.resources,
-          selectedIds: _filters.resourceIds,
-          onChanged: (value) {
-            setState(() {
-              _filters = _filters.copyWith(resourceIds: value);
-            });
-          },
-        ),
+        // _buildOptionSection(
+        //   title: 'Appointment Type',
+        //   options: widget.types,
+        //   selectedIds: _filters.typeIds,
+        //   onChanged: (value) {
+        // ),
+        //
+        // _buildOptionSection(
+        //   title: 'Staff',
+        //     setState(() {
+        //       _filters = _filters.copyWith(typeIds: value);
+        //     });
+        //   },
+        //   options: widget.staff,
+        //   selectedIds: _filters.staffIds,
+        //   onChanged: (value) {
+        //     setState(() {
+        //       _filters = _filters.copyWith(staffIds: value);
+        //     });
+        //   },
+        // ),
+        //
+        // _buildOptionSection(
+        //   title: 'Resource',
+        //   options: widget.resources,
+        //   selectedIds: _filters.resourceIds,
+        //   onChanged: (value) {
+        //     setState(() {
+        //       _filters = _filters.copyWith(resourceIds: value);
+        //     });
+        //   },
+        // ),
       ],
     );
   }
@@ -344,6 +367,7 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
           onChanged: (value) {
             if (value == null) return;
 
+
             setState(() {
               _filters = _filters.copyWith(groupBy: value);
             });
@@ -352,20 +376,35 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
             children: AppointmentGroupBy.values.map((group) {
               return Material(
                 color: Colors.transparent,
-                child: RadioListTile<AppointmentGroupBy>(
-                  value: group,
-                  title: Text(
-                    group.label,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF334155),
-                    ),
+                child: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Column(
+                    children: [
+                      RadioListTile<AppointmentGroupBy>(
+                        value: group,
+                        title: Text(
+                          group.label,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF334155),
+                          ),
+                        ),
+                        subtitle: Text(
+                          group.description,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF9E9E9E),
+                          ),
+                        ),
+                        activeColor: AppointmentFilterSheet.primaryColor,
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ],
                   ),
-                  activeColor: AppointmentFilterSheet.primaryColor,
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  visualDensity: VisualDensity.compact,
                 ),
               );
             }).toList(),
@@ -431,26 +470,26 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFFABFC7) : Colors.white,
+          color: selected
+              ? AppointmentFilterSheet.primaryColor
+              : const Color(0xFFFAEFF3),
           border: Border.all(
             color: selected
                 ? AppointmentFilterSheet.primaryColor
                 : const Color(0xFFDCE3EF),
           ),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: selected
-                ? AppointmentFilterSheet.primaryColor
-                : const Color(0xFF334155),
+            color: selected ? Colors.white : const Color(0xFF334155),
           ),
         ),
       ),
@@ -465,14 +504,14 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
         height: 48,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF8FA),
+          color: const Color(0xFFFAEFF3),
           border: Border.all(color: const Color(0xFFDCE3EF)),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           children: [
-            const Icon(
-              Icons.calendar_today_outlined,
+            HugeIcon(
+              icon: HugeIcons.strokeRoundedCalendar03,
               size: 18,
               color: Color(0xFF94A3B8),
             ),
@@ -483,7 +522,7 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
                 fontSize: 14,
                 color: label.startsWith('Select')
                     ? const Color(0xFF94A3B8)
-                    : const Color(0xFF334155),
+                    : AppointmentFilterSheet.primaryColor,
               ),
             ),
           ],

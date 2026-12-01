@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:mobo_appointment_project/core/theme/app_theme.dart';
 
 class AppointmentCard extends StatelessWidget {
   final String clientName;
@@ -53,7 +54,8 @@ class AppointmentCard extends StatelessWidget {
                       clientName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
+                        color: isDark ? Colors.white : primaryColor,
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
@@ -82,7 +84,7 @@ class AppointmentCard extends StatelessWidget {
                 children: [
                   HugeIcon(
                     icon: HugeIcons.strokeRoundedMail01,
-                    color: primaryColor,
+                    color: Color(0xFFC1C1C5),
                     size: 18,
                     strokeWidth: 2,
                   ),
@@ -107,7 +109,7 @@ class AppointmentCard extends StatelessWidget {
                 children: [
                   HugeIcon(
                     icon: HugeIcons.strokeRoundedPhoneCall,
-                    color: primaryColor,
+                    color: Color(0xFFC1C1C5),
                     size: 18,
                     strokeWidth: 2,
                   ),
@@ -132,7 +134,7 @@ class AppointmentCard extends StatelessWidget {
                 children: [
                   HugeIcon(
                     icon: serviceIcon,
-                    color: primaryColor,
+                    color: Color(0xFFC1C1C5),
                     size: 18,
                     strokeWidth: 2,
                   ),

@@ -37,6 +37,30 @@ class AppointmentBookingModel {
     required this.status,
   });
 
+
+// Display status for ui selection
+  String get displayStatus {
+    switch (status) {
+      case 'request':
+        return 'Request';
+
+      case 'booked':
+        return 'Booked';
+
+      case 'attended':
+        return 'Checked-In';
+
+      case 'no_show':
+        return 'No Show';
+
+      case 'cancelled':
+        return 'Cancelled';
+
+      default:
+        return status;
+    }
+  }
+
   factory AppointmentBookingModel.fromJson(Map<String, dynamic> json) {
     return AppointmentBookingModel(
       id: json['id'] ?? 0,
@@ -56,7 +80,9 @@ class AppointmentBookingModel {
       endDateTime: json['endDateTime'] != null
           ? DateTime.tryParse(json['endDateTime'])
           : null,
-      status: json['status'] ?? '',
+      // changed
+      status: json['appointment_status']?.toString() ?? '',
+
     );
   }
 

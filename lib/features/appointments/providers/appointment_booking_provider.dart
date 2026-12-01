@@ -9,6 +9,10 @@ class AppointmentBookingProvider extends ChangeNotifier {
 
   List<AppointmentBookingModel> _bookings = [];
 
+  List<List<dynamic>> _groups = [];
+
+  List<List<dynamic>> get groups => _groups;
+
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -18,40 +22,119 @@ class AppointmentBookingProvider extends ChangeNotifier {
 
   String? get errorMessage => _errorMessage;
 
+  static const int _pageSize = 20;
+
+  int _offset = 0;
+
+  int _totalEventCount = 0;
+
+  int get totalPages =>
+      (_totalEventCount + _pageSize - 1) ~/ _pageSize;
+
+  int get currentPage =>
+      _offset == 0 ? 0 : (_offset + _pageSize - 1) ~/ _pageSize;
+
+  bool _hasMore = true;
+  bool _isLoadingMore = false;
+
+  bool get hasMore => _hasMore;
+  bool get isLoadingMore => _isLoadingMore;
+
   Future<void> fetchBookings({
     required OdooClient client,
     required DateTime startDate,
     required DateTime endDate,
+    Set<String> statuses = const {},
     int? staffId,
     bool isManager = false,
+    String? groupByField, // change
+    bool loadMore = false,
   }) async {
-    _isLoading = true;
-    _errorMessage = null;
+    if (loadMore) {
+      if (_isLoadingMore || !_hasMore) return;
+
+      _isLoadingMore = true;
+    } else {
+      _isLoading = true;
+      _offset = 0;
+      _hasMore = true;
+      _errorMessage = null;
+    }
+
     notifyListeners();
+
     try {
-      // 1. Fetch booking lines
-      final bookingLines = await _service.fetchBookingLines(
+
+      if (!loadMore) {
+        _totalEventCount = await _service.fetchCalendarEventCount(
+          client: client,
+          startDate: startDate,
+          endDate: endDate,
+          statuses: statuses,
+        );
+      }
+      //  Fetch grouping results
+      if (!loadMore) {
+        if (groupByField != null) {
+          _groups = await _service.fetchCalendarEventGroups(
+            client: client,
+            startDate: startDate,
+            endDate: endDate,
+            statuses: statuses,
+            groupByField: groupByField,
+          );
+        } else {
+          _groups = [];
+        }
+
+        debugPrint('Provider Groups: $_groups');
+      }
+
+      debugPrint('Provider Groups: $_groups');
+      //  Fetch calendar events using date and status filters
+      final events = await _service.fetchCalendarEvents(
+        // individual apt cards
         client: client,
         startDate: startDate,
         endDate: endDate,
+        statuses: statuses,
+        limit: _pageSize,
+        offset: _offset,
+      );
+
+      if (events.length < _pageSize) {
+        _hasMore = false;
+      }
+
+      _offset += events.length;
+
+      // No matching calendar events
+      if (events.isEmpty) {
+        if (!loadMore) {
+          _bookings = [];
+        }
+        return;
+      }
+
+      //  Extract calendar event IDs
+      final eventIds = events.map((event) => event['id'] as int).toList();
+
+      //  Fetch associated booking lines
+      final bookingLines = await _service.fetchBookingLines(
+        client: client,
+        eventIds: eventIds,
         staffId: staffId,
         isManager: isManager,
       );
 
-      // 2. Get calendar event IDs
-      final eventIds = bookingLines
-          .map((booking) => _many2oneId(booking['calendar_event_id']))
-          .whereType<int>()
-          .toSet()
-          .toList();
-      // 3. Fetch calendar events
-      final events = await _service.fetchCalendarEvents(
-        client: client,
-        eventIds: eventIds,
-      );
+      if (bookingLines.isEmpty) {
+        return;
+      }
 
+      //  Create calendar event lookup map
       final eventMap = {for (final event in events) event['id'] as int: event};
-      // 4. Get customer partner IDs
+
+      //  Collect customer partner IDs
       final partnerIds = <int>{};
 
       for (final event in events) {
@@ -62,7 +145,7 @@ class AppointmentBookingProvider extends ChangeNotifier {
         }
       }
 
-      // 5. Fetch customer details
+      //  Fetch customer details
       final partners = await _service.fetchPartners(
         client: client,
         partnerIds: partnerIds.toList(),
@@ -72,8 +155,8 @@ class AppointmentBookingProvider extends ChangeNotifier {
         for (final partner in partners) partner['id'] as int: partner,
       };
 
-      // 6. Convert data into booking models
-      _bookings = bookingLines.map((booking) {
+      //  Convert data into booking models
+      final newBookings = bookingLines.map((booking) {
         final eventId = _many2oneId(booking['calendar_event_id']);
         final event = eventMap[eventId];
 
@@ -106,13 +189,29 @@ class AppointmentBookingProvider extends ChangeNotifier {
           resourceName: _many2oneName(resource),
           startDateTime: _parseDateTime(booking['event_start']),
           endDateTime: _parseDateTime(booking['event_stop'] ?? event?['stop']),
-          status: '',
+          status: _mapBookingStatus(event?['appointment_status']),
         );
       }).toList();
+
+      if (loadMore) {
+        _bookings = [..._bookings, ...newBookings];
+      } else {
+        _bookings = newBookings;
+      }
+
+      for (final booking in _bookings) {
+        debugPrint(
+          'Appointment ID: ${booking.id} | '
+          'Customer: ${booking.customerName} | '
+          'Status: ${booking.status}',
+        );
+      }
     } catch (e) {
       _errorMessage = e.toString();
+      debugPrint('Fetch bookings error: $e');
     } finally {
       _isLoading = false;
+      _isLoadingMore = false;
       notifyListeners();
     }
   }
@@ -150,6 +249,28 @@ class AppointmentBookingProvider extends ChangeNotifier {
     }
 
     return DateTime.tryParse(dateString)?.toLocal();
+  }
+
+  String _mapBookingStatus(dynamic value) {
+    switch (value?.toString()) {
+      case 'request':
+        return 'request';
+
+      case 'booked':
+        return 'booked';
+
+      case 'attended':
+        return 'attended';
+
+      case 'no_show':
+        return 'no_show';
+
+      case 'cancelled':
+        return 'cancelled';
+
+      default:
+        return '';
+    }
   }
 
   void clearBookings() {
