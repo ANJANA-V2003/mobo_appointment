@@ -1,4 +1,3 @@
-
 enum AppointmentGroupBy {
   none,
   day,
@@ -18,7 +17,7 @@ extension AppointmentGroupByLabel on AppointmentGroupBy {
       case AppointmentGroupBy.status:
         return 'Status';
       case AppointmentGroupBy.type:
-        return 'Appointment Type';
+        return 'Type';
       case AppointmentGroupBy.staff:
         return 'Staff';
       // case AppointmentGroupBy.resource:
@@ -46,18 +45,11 @@ extension AppointmentGroupByDescription on AppointmentGroupBy {
   }
 }
 
-
-
 class AppointmentFilterOption {
   final int id;
   final String name;
 
-
-
-  const AppointmentFilterOption({
-    required this.id,
-    required this.name,
-  });
+  const AppointmentFilterOption({required this.id, required this.name});
 }
 
 class AppointmentFilterModel {

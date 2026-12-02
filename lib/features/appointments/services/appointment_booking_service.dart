@@ -45,6 +45,8 @@ class AppointmentBookingService {
       },
     });
 
+    debugPrint('Booking lines returned: $result');
+
     if (result is! List || result.isEmpty) {
       return [];
     }
@@ -96,9 +98,12 @@ class AppointmentBookingService {
         'order': 'start asc, id asc',
         'limit': limit,
         'offset': offset,
+        'context': {
+          'active_test': false,
+        },
       },
     });
-
+    debugPrint('bookingField: $result');
     if (result is! List || result.isEmpty) {
       return [];
     }

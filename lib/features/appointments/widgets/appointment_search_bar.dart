@@ -43,12 +43,13 @@ class AppointmentSearchBar extends StatelessWidget {
                 textAlignVertical: TextAlignVertical.center,
                 style: const TextStyle(fontSize: 13),
                 decoration: InputDecoration(
-                  hintText: 'Search',
+                  hintText: 'Search bookings...',
                   hintStyle: TextStyle(fontSize: 13, color: Color(0xFF626775)),
                   prefixIcon: Padding(
                     padding: EdgeInsets.all(15.0),
                     child: HugeIcon(
-                      icon: HugeIcons.strokeRoundedSearch01,
+                      icon: HugeIcons.strokeRoundedSearch02,
+                      strokeWidth: 2,
                       color: Colors.grey.shade600,
                     ),
                   ),

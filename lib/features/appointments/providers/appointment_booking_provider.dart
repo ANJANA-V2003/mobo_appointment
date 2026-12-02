@@ -28,8 +28,7 @@ class AppointmentBookingProvider extends ChangeNotifier {
 
   int _totalEventCount = 0;
 
-  int get totalPages =>
-      (_totalEventCount + _pageSize - 1) ~/ _pageSize;
+  int get totalPages => (_totalEventCount + _pageSize - 1) ~/ _pageSize;
 
   int get currentPage =>
       _offset == 0 ? 0 : (_offset + _pageSize - 1) ~/ _pageSize;
@@ -64,7 +63,6 @@ class AppointmentBookingProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-
       if (!loadMore) {
         _totalEventCount = await _service.fetchCalendarEventCount(
           client: client,
@@ -127,9 +125,9 @@ class AppointmentBookingProvider extends ChangeNotifier {
         isManager: isManager,
       );
 
-      if (bookingLines.isEmpty) {
-        return;
-      }
+      // if (bookingLines.isEmpty) {
+      //   return;
+      // }
 
       //  Create calendar event lookup map
       final eventMap = {for (final event in events) event['id'] as int: event};
@@ -192,6 +190,62 @@ class AppointmentBookingProvider extends ChangeNotifier {
           status: _mapBookingStatus(event?['appointment_status']),
         );
       }).toList();
+
+      // Add cancelled events that have no booking line.
+      final bookingEventIds = bookingLines
+          .map((booking) => _many2oneId(booking['calendar_event_id']))
+          .toSet();
+
+      for (final event in events) {
+        final eventId = event['id'] as int;
+        final status = event['appointment_status']?.toString();
+
+        // Only handle cancelled events without a returned booking line.
+        if (status != 'cancelled' || bookingEventIds.contains(eventId)) {
+          continue;
+        }
+
+        final staff = event['user_id'];
+        final staffIdFromEvent = _many2oneId(staff);
+
+        // Respect My Own when the event has a staff/user value.
+        if (!isManager && staffId != null && staffIdFromEvent != staffId) {
+          continue;
+        }
+
+        final eventPartnerIds = event['partner_ids'] as List? ?? [];
+        final customerId = eventPartnerIds.isNotEmpty
+            ? eventPartnerIds.first as int
+            : null;
+        final customer = customerId != null ? partnerMap[customerId] : null;
+
+        final appointmentType = event['appointment_type_id'];
+        final resourceIds = event['resource_ids'] as List? ?? [];
+        final resource = resourceIds.isNotEmpty ? resourceIds.first : null;
+
+        final phone = customer?['phone']?.toString() ?? '';
+        final mobile = customer?['mobile']?.toString() ?? '';
+
+        newBookings.add(
+          AppointmentBookingModel(
+            // No booking-line ID exists, so use the calendar event ID.
+            id: eventId,
+            customerId: customerId,
+            customerName: customer?['name'] ?? '',
+            customerPhone: phone.isNotEmpty ? phone : mobile,
+            customerEmail: customer?['email'] ?? '',
+            appointmentTypeId: _many2oneId(appointmentType),
+            appointmentTypeName: _many2oneName(appointmentType),
+            staffId: staffIdFromEvent,
+            staffName: _many2oneName(staff),
+            resourceId: _many2oneId(resource),
+            resourceName: _many2oneName(resource),
+            startDateTime: _parseDateTime(event['start']),
+            endDateTime: _parseDateTime(event['stop']),
+            status: _mapBookingStatus(status),
+          ),
+        );
+      }
 
       if (loadMore) {
         _bookings = [..._bookings, ...newBookings];

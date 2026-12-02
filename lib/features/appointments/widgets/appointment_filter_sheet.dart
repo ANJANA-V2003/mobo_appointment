@@ -10,11 +10,15 @@ class AppointmentFilterSheet extends StatefulWidget {
   final List<AppointmentFilterOption> staff;
   final List<AppointmentFilterOption> resources;
 
-  final ValueChanged<AppointmentFilterModel> onApply;
+  // final ValueChanged<AppointmentFilterModel> onApply;
+
+  final String initialStaffFilter;
+  final Function(AppointmentFilterModel, String) onApply;
 
   const AppointmentFilterSheet({
     super.key,
     required this.initialFilters,
+    required this.initialStaffFilter,
     required this.onApply,
     this.types = const [],
     this.staff = const [],
@@ -29,7 +33,7 @@ class AppointmentFilterSheet extends StatefulWidget {
 
 class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
   late AppointmentFilterModel _filters;
-
+  late String _staffFilter;
   bool _showGroupBy = false;
 
   final List<Map<String, String>> statuses = [
@@ -44,6 +48,7 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
   void initState() {
     super.initState();
     _filters = widget.initialFilters;
+    _staffFilter = widget.initialStaffFilter;
   }
 
   void _toggleStatus(String status) {
@@ -75,6 +80,39 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
     }
 
     onChanged(updated);
+  }
+
+  Widget _buildStaffScopeSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionTitle('Staff'),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          children: [
+            _buildChoiceChip(
+              label: 'My Own',
+              selected: _staffFilter == 'mine',
+              onTap: () {
+                setState(() {
+                  _staffFilter = 'mine';
+                });
+              },
+            ),
+            _buildChoiceChip(
+              label: 'All Staff',
+              selected: _staffFilter == 'all',
+              onTap: () {
+                setState(() {
+                  _staffFilter = 'all';
+                });
+              },
+            ),
+          ],
+        ),
+      ],
+    );
   }
 
   Future<void> _selectDate({required bool isStart}) async {
@@ -133,15 +171,16 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
   void _clearAll() {
     setState(() {
       _filters = AppointmentFilterModel.empty();
+      _staffFilter = 'mine';
     });
 
-    widget.onApply(_filters);
+    widget.onApply(_filters, _staffFilter);
     Navigator.pop(context);
   }
 
   void _apply() {
     debugPrint('Applying filters: ${_filters.statuses}');
-    widget.onApply(_filters);
+    widget.onApply(_filters, _staffFilter);
     Navigator.pop(context);
   }
 
@@ -283,6 +322,10 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _buildStaffScopeSection(),
+        const SizedBox(height: 28),
+
+        // _buildSectionTitle('Status'),
         _buildSectionTitle('Status'),
         const SizedBox(height: 12),
 
@@ -318,39 +361,6 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
         ),
 
         const SizedBox(height: 28),
-
-        // _buildOptionSection(
-        //   title: 'Appointment Type',
-        //   options: widget.types,
-        //   selectedIds: _filters.typeIds,
-        //   onChanged: (value) {
-        // ),
-        //
-        // _buildOptionSection(
-        //   title: 'Staff',
-        //     setState(() {
-        //       _filters = _filters.copyWith(typeIds: value);
-        //     });
-        //   },
-        //   options: widget.staff,
-        //   selectedIds: _filters.staffIds,
-        //   onChanged: (value) {
-        //     setState(() {
-        //       _filters = _filters.copyWith(staffIds: value);
-        //     });
-        //   },
-        // ),
-        //
-        // _buildOptionSection(
-        //   title: 'Resource',
-        //   options: widget.resources,
-        //   selectedIds: _filters.resourceIds,
-        //   onChanged: (value) {
-        //     setState(() {
-        //       _filters = _filters.copyWith(resourceIds: value);
-        //     });
-        //   },
-        // ),
       ],
     );
   }
@@ -366,7 +376,6 @@ class _AppointmentFilterSheetState extends State<AppointmentFilterSheet> {
           groupValue: _filters.groupBy,
           onChanged: (value) {
             if (value == null) return;
-
 
             setState(() {
               _filters = _filters.copyWith(groupBy: value);
