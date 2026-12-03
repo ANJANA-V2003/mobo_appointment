@@ -39,6 +39,16 @@ class AppointmentBookingProvider extends ChangeNotifier {
   bool get hasMore => _hasMore;
   bool get isLoadingMore => _isLoadingMore;
 
+  // changes
+
+  List<Map<String, dynamic>> _chatterMessages = [];
+  bool _isLoadingChatter = false;
+  String? _chatterErrorMessage;
+
+  List<Map<String, dynamic>> get chatterMessages => _chatterMessages;
+  bool get isLoadingChatter => _isLoadingChatter;
+  String? get chatterErrorMessage => _chatterErrorMessage;
+
   Future<void> fetchBookings({
     required OdooClient client,
     required DateTime startDate,
@@ -63,6 +73,9 @@ class AppointmentBookingProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      // changes
+      // await _service.debugIntakeRelatedFields(client: client);
+
       if (!loadMore) {
         _totalEventCount = await _service.fetchCalendarEventCount(
           client: client,
@@ -125,9 +138,39 @@ class AppointmentBookingProvider extends ChangeNotifier {
         isManager: isManager,
       );
 
-      // if (bookingLines.isEmpty) {
-      //   return;
-      // }
+      final attendees = await _service.fetchAttendees(
+        client: client,
+        eventIds: eventIds,
+      );
+
+      final intakeAnswers = await _service.fetchIntakeAnswers(
+        client: client,
+        eventIds: eventIds,
+      );
+
+      final attendeesByEventId = <int, List<Map<String, dynamic>>>{};
+      for (final attendee in attendees) {
+        final eventId = _many2oneId(attendee['event_id']);
+        if (eventId != null) {
+          attendeesByEventId.putIfAbsent(eventId, () => []).add(attendee);
+        }
+      }
+
+      final intakeAnswersByEventId = <int, List<Map<String, dynamic>>>{};
+      for (final answer in intakeAnswers) {
+        final eventId = _many2oneId(answer['calendar_event_id']);
+        if (eventId != null) {
+          intakeAnswersByEventId.putIfAbsent(eventId, () => []).add(answer);
+        }
+      }
+
+      final bookingLinesByEventId = <int, List<Map<String, dynamic>>>{};
+      for (final line in bookingLines) {
+        final eventId = _many2oneId(line['calendar_event_id']);
+        if (eventId != null) {
+          bookingLinesByEventId.putIfAbsent(eventId, () => []).add(line);
+        }
+      }
 
       //  Create calendar event lookup map
       final eventMap = {for (final event in events) event['id'] as int: event};
@@ -188,6 +231,14 @@ class AppointmentBookingProvider extends ChangeNotifier {
           startDateTime: _parseDateTime(booking['event_start']),
           endDateTime: _parseDateTime(booking['event_stop'] ?? event?['stop']),
           status: _mapBookingStatus(event?['appointment_status']),
+
+          // changes
+          attendees: attendeesByEventId[eventId] ?? [],
+          intakeAnswers: intakeAnswersByEventId[eventId] ?? [],
+          bookingLines: bookingLinesByEventId[eventId] ?? [],
+          description: (event?['description'] ?? '').toString(),
+          videoLink: (event?['videocall_location'] ?? '').toString(),
+          notes: (event?['notes']??'').toString(),
         );
       }).toList();
 
@@ -243,6 +294,13 @@ class AppointmentBookingProvider extends ChangeNotifier {
             startDateTime: _parseDateTime(event['start']),
             endDateTime: _parseDateTime(event['stop']),
             status: _mapBookingStatus(status),
+            //changes
+            attendees: attendeesByEventId[eventId] ?? [],
+            intakeAnswers: intakeAnswersByEventId[eventId] ?? [],
+            bookingLines: bookingLinesByEventId[eventId] ?? [],
+            description: (event['description'] ?? '').toString(),
+            videoLink: (event['videocall_location'] ?? '').toString(),
+            notes: (event['notes']??'').toString(),
           ),
         );
       }
@@ -331,5 +389,30 @@ class AppointmentBookingProvider extends ChangeNotifier {
     _bookings = [];
     _errorMessage = null;
     notifyListeners();
+  }
+
+  Future<void> fetchChatterMessages({
+    required OdooClient client,
+    required int eventId,
+  }) async {
+    _isLoadingChatter = true;
+    _chatterErrorMessage = null;
+    _chatterMessages = [];
+    notifyListeners();
+
+    try {
+      _chatterMessages = await _service.fetchChatterMessages(
+        client: client,
+        eventId: eventId,
+      );
+
+      debugPrint('Chatter messages loaded: ${_chatterMessages.length}');
+    } catch (e) {
+      _chatterErrorMessage = e.toString();
+      debugPrint('Fetch chatter messages error: $e');
+    } finally {
+      _isLoadingChatter = false;
+      notifyListeners();
+    }
   }
 }

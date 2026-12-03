@@ -4,6 +4,8 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:hugeicons/styles/stroke_rounded.dart';
 
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
+import 'package:mobo_appointment_project/features/appointments/screens/appointment_chatter_screen.dart';
+import 'package:mobo_appointment_project/features/appointments/screens/appointment_details_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/screens/appointment_screen.dart';
 
 import 'package:mobo_appointment_project/features/dashboard/dashboard_screen.dart';
@@ -20,6 +22,7 @@ import 'package:mobo_appointment_project/features/profile/screens/profile_detail
 import 'package:mobo_appointment_project/features/profile/screens/profile_screen.dart';
 import 'package:mobo_appointment_project/features/settings/screens/settings_screen.dart';
 import 'package:mobo_appointment_project/features/splash/splash_screen.dart';
+import 'package:mobo_appointment_project/features/appointments/models/appointment_booking_model.dart';
 
 // Manager navigation items
 final List<BottomNavigationBarItem> managerItems = [
@@ -155,6 +158,24 @@ final GoRouter appRouter = GoRouter(
       name: AppRoutes.search,
       builder: (context, state) => const SearchCustomerScreen(),
     ),
+    GoRoute(
+      path: '/booking-detail',
+      name: AppRoutes.bookingDetail,
+      builder: (context, state) {
+        final booking = state.extra as AppointmentBookingModel;
+        return AppointmentDetailsScreen(booking: booking);
+      },
+    ),
+
+    GoRoute(
+      path: '/messages',
+      name: AppRoutes.message,
+      builder: (context, state) {
+        final eventId = state.extra as int;
+
+        return AppointmentChatterScreen(eventId: eventId);
+      },
+    ),
 
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
@@ -191,8 +212,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/manager/appointments',
-              builder: (context, state) =>
-                 AppointmentScreen(),
+              builder: (context, state) => AppointmentScreen(),
             ),
           ],
         ),

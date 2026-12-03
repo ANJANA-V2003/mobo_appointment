@@ -20,6 +20,14 @@ class AppointmentBookingModel {
 
   final String status;
 
+  // changes
+  final List<Map<String, dynamic>> attendees;
+  final List<Map<String, dynamic>> intakeAnswers;
+  final List<Map<String, dynamic>> bookingLines;
+  final String description;
+  final String videoLink;
+  final String notes;
+
   const AppointmentBookingModel({
     required this.id,
     this.customerId,
@@ -35,6 +43,16 @@ class AppointmentBookingModel {
     this.startDateTime,
     this.endDateTime,
     required this.status,
+
+    //changes
+    this.attendees = const [],
+    this.intakeAnswers = const [],
+    this.bookingLines = const [],
+    this.description = '',
+    this.videoLink = '',
+    this.notes='',
+
+
   });
 
 
@@ -60,6 +78,16 @@ class AppointmentBookingModel {
         return status;
     }
   }
+  // helper method added
+
+  static List<Map<String, dynamic>> _readMapList(dynamic value) {
+    if (value is! List) return [];
+
+    return value
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
 
   factory AppointmentBookingModel.fromJson(Map<String, dynamic> json) {
     return AppointmentBookingModel(
@@ -80,9 +108,18 @@ class AppointmentBookingModel {
       endDateTime: json['endDateTime'] != null
           ? DateTime.tryParse(json['endDateTime'])
           : null,
-      // changed
-      status: json['appointment_status']?.toString() ?? '',
+      //changed
+      status: (json['status'] ?? json['appointment_status'] ?? '').toString(),
+      // json['appointment_status']?.toString() ?? '',
 
+      //changes
+
+      attendees: _readMapList(json['attendees']),
+      intakeAnswers: _readMapList(json['intakeAnswers']),
+      bookingLines: _readMapList(json['bookingLines']),
+      description: json['description'] ?? '',
+      videoLink: json['videoLink'] ?? '',
+      notes: json['notes']??'',
     );
   }
 
@@ -102,6 +139,14 @@ class AppointmentBookingModel {
       'startDateTime': startDateTime?.toIso8601String(),
       'endDateTime': endDateTime?.toIso8601String(),
       'status': status,
+
+      // changes
+      'attendees': attendees,
+      'intakeAnswers': intakeAnswers,
+      'bookingLines': bookingLines,
+      'description': description,
+      'videoLink': videoLink,
+      'notes': notes,
     };
   }
 }

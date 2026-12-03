@@ -11,4 +11,6 @@ class AppRoutes {
   static const String appointments = "appointments";
   static const String newBookings = "newBookings";
   static const String search = "search";
+  static const String bookingDetail = "bookingDetail";
+  static const String message = "message";
 }

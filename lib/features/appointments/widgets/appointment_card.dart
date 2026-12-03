@@ -34,126 +34,128 @@ class AppointmentCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-      child: Container(
-        decoration: BoxDecoration(
-          color: isDark ? Colors.grey.shade900 : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: isDark ? Border.all(color: Colors.grey.shade700) : null,
-        ),
+      child: GestureDetector(onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            color: isDark ? Colors.grey.shade900 : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: isDark ? Border.all(color: Colors.grey.shade700) : null,
+          ),
 
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Client name and appointment time
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      clientName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: isDark ? Colors.white : primaryColor,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Client name and appointment time
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        clientName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : primaryColor,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Icon(
-                    Icons.access_time_rounded,
-                    size: 16,
-                    color: Color(0xFF626775),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    appointmentTime,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.access_time_rounded,
+                      size: 16,
+                      color: Color(0xFF626775),
                     ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 12),
-              // Service icon and service name
-              Row(
-                children: [
-                  HugeIcon(
-                    icon: HugeIcons.strokeRoundedMail01,
-                    color: Color(0xFFC1C1C5),
-                    size: 18,
-                    strokeWidth: 2,
-                  ),
-
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      clientEmail ?? "null",
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    const SizedBox(width: 6),
+                    Text(
+                      appointmentTime,
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
+                  ],
+                ),
 
-              Row(
-                children: [
-                  HugeIcon(
-                    icon: HugeIcons.strokeRoundedPhoneCall,
-                    color: Color(0xFFC1C1C5),
-                    size: 18,
-                    strokeWidth: 2,
-                  ),
+                const SizedBox(height: 12),
+                // Service icon and service name
+                Row(
+                  children: [
+                    HugeIcon(
+                      icon: HugeIcons.strokeRoundedMail01,
+                      color: Color(0xFFC1C1C5),
+                      size: 18,
+                      strokeWidth: 2,
+                    ),
 
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      clientPhone ?? "null",
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        clientEmail ?? "null",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              // Service icon and service name
-              Row(
-                children: [
-                  HugeIcon(
-                    icon: serviceIcon,
-                    color: Color(0xFFC1C1C5),
-                    size: 18,
-                    strokeWidth: 2,
-                  ),
+                  ],
+                ),
+                const SizedBox(height: 8),
 
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      serviceName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
+                Row(
+                  children: [
+                    HugeIcon(
+                      icon: HugeIcons.strokeRoundedPhoneCall,
+                      color: Color(0xFFC1C1C5),
+                      size: 18,
+                      strokeWidth: 2,
+                    ),
+
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        clientPhone ?? "null",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+                const SizedBox(height: 8),
+                // Service icon and service name
+                Row(
+                  children: [
+                    HugeIcon(
+                      icon: serviceIcon,
+                      color: Color(0xFFC1C1C5),
+                      size: 18,
+                      strokeWidth: 2,
+                    ),
+
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        serviceName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

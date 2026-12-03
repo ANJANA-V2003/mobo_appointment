@@ -91,18 +91,30 @@ class AppointmentBookingService {
           'user_id',
           'resource_ids',
           'description',
+          'notes',
           'location',
           'appointment_status',
           'active',
+
+          // changes
+          'attendee_ids',
+          'appointment_answer_input_ids',
+          'booking_line_ids',
+          'videocall_location',
         ],
         'order': 'start asc, id asc',
         'limit': limit,
         'offset': offset,
-        'context': {
-          'active_test': false,
-        },
+        'context': {'active_test': false},
       },
     });
+
+    for (final event in result) {
+      debugPrint('========== EVENT DETAILS ==========');
+      event.forEach((key, value) {
+        debugPrint('$key: $value');
+      });
+    }
     debugPrint('bookingField: $result');
     if (result is! List || result.isEmpty) {
       return [];
@@ -140,7 +152,7 @@ class AppointmentBookingService {
         [groupByField],
         ['__count'],
       ],
-      'kwargs':{}
+      'kwargs': {},
     });
 
     debugPrint('Group By Field: $groupByField');
@@ -184,6 +196,305 @@ class AppointmentBookingService {
         .toList();
   }
 
+  // changes
+  Future<List<Map<String, dynamic>>> fetchAttendees({
+    required OdooClient client,
+    required List<int> eventIds,
+  }) async {
+    if (eventIds.isEmpty) return [];
+
+    final result = await client.callKw({
+      'model': 'calendar.attendee',
+      'method': 'search_read',
+      'args': [],
+      'kwargs': {
+        'domain': [
+          ['event_id', 'in', eventIds],
+        ],
+        'fields': [
+          'id',
+          'event_id',
+          'partner_id',
+          'display_name',
+          'email',
+          'phone',
+          'common_name',
+          'state',
+          'availability',
+        ],
+      },
+    });
+
+    debugPrint('========== ATTENDEES RESULT ==========');
+    debugPrint('$result');
+
+    if (result is! List || result.isEmpty) {
+      return [];
+    }
+
+    return result
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  Future<List<Map<String, dynamic>>> fetchIntakeAnswers({
+    required OdooClient client,
+    required List<int> eventIds,
+  }) async {
+    if (eventIds.isEmpty) return [];
+
+    // Fetch intake answer records
+    final result = await client.callKw({
+      'model': 'appointment.answer.input',
+      'method': 'search_read',
+      'args': [],
+      'kwargs': {
+        'domain': [
+          ['calendar_event_id', 'in', eventIds],
+        ],
+        'fields': [
+          'id',
+          'calendar_event_id',
+          'question_id',
+          'value_answer_id',
+          'value_text_box',
+          'question_type',
+          'partner_id',
+        ],
+      },
+    });
+
+    debugPrint('========== INTAKE ANSWERS RAW ==========');
+    debugPrint('$result');
+
+    if (result is! List || result.isEmpty) {
+      return [];
+    }
+
+    final answers = result
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+
+    // Collect question IDs
+    final questionIds = answers
+        .map((item) => _many2oneId(item['question_id']))
+        .whereType<int>()
+        .toSet()
+        .toList();
+
+    // Collect selected answer IDs
+    final selectedAnswerIds = answers
+        .map((item) => _many2oneId(item['value_answer_id']))
+        .whereType<int>()
+        .toSet()
+        .toList();
+
+    // Fetch question details
+    final questions = questionIds.isEmpty
+        ? <Map<String, dynamic>>[]
+        : await _fetchRelatedRecords(
+            client: client,
+            model: 'appointment.question',
+            ids: questionIds,
+          );
+
+    // Fetch selected answer details
+    final selectedAnswers = selectedAnswerIds.isEmpty
+        ? <Map<String, dynamic>>[]
+        : await _fetchRelatedRecords(
+            client: client,
+            model: 'appointment.answer',
+            ids: selectedAnswerIds,
+          );
+
+    final questionMap = {for (final item in questions) item['id'] as int: item};
+
+    final answerMap = {
+      for (final item in selectedAnswers) item['id'] as int: item,
+    };
+
+    // Combine question and answer information
+    return answers.map((item) {
+      final questionId = _many2oneId(item['question_id']);
+      final answerId = _many2oneId(item['value_answer_id']);
+
+      final question = questionMap[questionId];
+      final selectedAnswer = answerMap[answerId];
+
+      return {
+        ...item,
+        'questionName': question?['name'] ?? '',
+        'selectedAnswerName': selectedAnswer?['name'] ?? '',
+        'textAnswer': item['value_text_box'] ?? '',
+      };
+    }).toList();
+  }
+
+  // to get the id
+  int? _many2oneId(dynamic value) {
+    if (value is List && value.isNotEmpty) {
+      return value[0] as int?;
+    }
+
+    if (value is int) {
+      return value;
+    }
+
+    return null;
+  }
+
+  // to get the name
+  String _many2oneName(dynamic value) {
+    if (value is List && value.length > 1) {
+      return value[1]?.toString() ?? '';
+    }
+
+    return '';
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchRelatedRecords({
+    required OdooClient client,
+    required String model,
+    required List<int> ids,
+  }) async {
+    if (ids.isEmpty) return [];
+
+    final result = await client.callKw({
+      'model': model,
+      'method': 'search_read',
+      'args': [],
+      'kwargs': {
+        'domain': [
+          ['id', 'in', ids],
+        ],
+        'fields': ['id', 'name'],
+      },
+    });
+
+    if (result is! List || result.isEmpty) {
+      return [];
+    }
+
+    return result
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  Future<List<Map<String, dynamic>>> fetchChatterMessages({
+    required OdooClient client,
+    required int eventId,
+  }) async {
+    final result = await client.callKw({
+      'model': 'mail.message',
+      'method': 'search_read',
+      'args': [],
+      'kwargs': {
+        'domain': [
+          ['model', '=', 'calendar.event'],
+          ['res_id', '=', eventId],
+          // [
+          //   'message_type',
+          //   'not in',
+          //   ['user_notification', 'auto_comment'],
+          // ],
+        ],
+        'fields': [
+          'id',
+          'body',
+          'date',
+          'author_id',
+          'email_from',
+          'message_type',
+          'subtype_id',
+        ],
+        'order': 'date asc, id asc',
+      },
+    });
+
+    debugPrint('========== CHATTER MESSAGES ==========');
+    debugPrint('$result');
+
+    if (result is! List || result.isEmpty) {
+      return [];
+    }
+    final authorIds = result
+        .map((message) {
+          final author = message['author_id'];
+
+          if (author is List && author.isNotEmpty) {
+            return author[0] as int;
+          }
+
+          return null;
+        })
+        .whereType<int>()
+        .toSet()
+        .toList();
+
+    if (authorIds.isNotEmpty) {
+      final partners = await client.callKw({
+        'model': 'res.partner',
+        'method': 'read',
+        'args': [authorIds],
+        'kwargs': {
+          'fields': ['id', 'image_128'],
+        },
+      });
+
+      final authorImages = <int, String>{};
+
+      if (partners is List) {
+        for (final partner in partners.whereType<Map>()) {
+          final partnerId = partner['id'] as int?;
+          final image = _extractBase64Image(partner['image_128']);
+
+          if (partnerId != null && image != null) {
+            authorImages[partnerId] = image;
+          }
+        }
+      }
+
+      for (final message in result.whereType<Map>()) {
+        final author = message['author_id'];
+
+        if (author is List && author.isNotEmpty) {
+          final authorId = author[0] as int?;
+          message['author_image'] = authorId != null
+              ? authorImages[authorId]
+              : null;
+        }
+      }
+    }
+
+    return result
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  String? _extractBase64Image(dynamic imageData) {
+    if (imageData == null || imageData == false) {
+      return null;
+    }
+
+    dynamic content = imageData;
+
+    if (imageData is Map) {
+      content = imageData['content'];
+    }
+
+    if (content == null || content == false) {
+      return null;
+    }
+
+    final image = content.toString().trim();
+
+    return image.isEmpty ? null : image;
+  }
+
   String? getGroupByField(AppointmentGroupBy groupBy) {
     switch (groupBy) {
       case AppointmentGroupBy.status:
@@ -224,4 +535,6 @@ class AppointmentBookingService {
 
     return result is int ? result : 0;
   }
+
+  // changes
 }

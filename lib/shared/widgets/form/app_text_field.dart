@@ -8,6 +8,7 @@ class AppTextField extends StatelessWidget {
   final String? Function(String?)? validator;
   final bool showBorder;
   final bool isObscure;
+  final Color? color;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
   final ValueChanged<String>? onChanged;
@@ -23,6 +24,7 @@ class AppTextField extends StatelessWidget {
     this.onChanged,
     super.key,
     this.keyboardType,
+    this.color,
   });
 
   @override
@@ -53,14 +55,16 @@ class AppTextField extends StatelessWidget {
           ),
           errorStyle: TextStyle(color: Colors.white),
           hintText: hintText,
-          fillColor: Color(0xffF2F4F6), // check condition afterwards
+          fillColor: color == null
+              ? Color(0xffF2F4F6)
+              : color, // check condition afterwards
           filled: true,
           hintStyle: TextStyle(
             fontFamily: GoogleFonts.manrope(
               fontWeight: FontWeight.w400,
             ).fontFamily,
             fontSize: 14,
-            color: Colors.grey[500],
+            color: Colors.grey[700],
           ),
           prefixIcon: prefixIcon,
           suffixIcon: suffixIcon,

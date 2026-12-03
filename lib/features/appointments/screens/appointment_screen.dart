@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:mobo_appointment_project/core/routing/app_routes.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_booking_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_filter_model.dart';
 import 'package:mobo_appointment_project/features/appointments/providers/appointment_booking_provider.dart';
@@ -610,6 +612,10 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                     child: Column(
                       children: filteredBookings.map((booking) {
                         return AppointmentCard(
+                          onTap: () => context.pushNamed(
+                            AppRoutes.bookingDetail,
+                            extra: booking,
+                          ),
                           clientName: booking.customerName,
                           clientEmail: booking.customerEmail,
                           clientPhone: booking.customerPhone,
@@ -658,6 +664,10 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
 
                               ...groupItems.map(
                                 (booking) => AppointmentCard(
+                                  onTap: () => context.pushNamed(
+                                    AppRoutes.bookingDetail,
+                                    extra: booking,
+                                  ),
                                   clientName: booking.customerName,
                                   clientEmail: booking.customerEmail,
                                   clientPhone: booking.customerPhone,

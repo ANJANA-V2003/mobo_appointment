@@ -35,14 +35,14 @@ class AppTheme {
 
     scaffoldBackgroundColor: Color(0xffFAFAFA),
     appBarTheme: AppBarTheme(
-      backgroundColor: secondaryColor,
+      backgroundColor: Color(0xffFAFAFA),
       foregroundColor: black,
       elevation: 0,
     ),
 
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: Colors.black,
-      selectionColor:  Colors.black12,
+      selectionColor: Colors.black12,
       selectionHandleColor: Colors.black,
     ),
 
@@ -52,7 +52,6 @@ class AppTheme {
         foregroundColor: secondaryColor,
       ),
     ),
-
   );
 
   // Theme : Dark
