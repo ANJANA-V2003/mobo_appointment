@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:mobo_appointment_project/features/appointments/models/card_models/peak_hours_model.dart';
+import 'package:mobo_appointment_project/features/appointments/services/dashboard_service/appointment_service.dart';
 import 'package:odoo_rpc/odoo_rpc.dart';
 
 import '../models/event_model.dart';
 
-import '../services/appointment_service.dart';
 
 class AppointmentProvider extends ChangeNotifier {
   final AppointmentService _appointmentService = AppointmentService();

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
+import 'package:mobo_appointment_project/core/theme/app_theme.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_booking_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_filter_model.dart';
 import 'package:mobo_appointment_project/features/appointments/providers/appointment_booking_provider.dart';
@@ -469,231 +470,239 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
 
     final groupNames = _getSortedGroupNames(groupedBookings);
 
-    return Scaffold(
-      appBar: AppBar(
-        forceMaterialTransparency: true,
-        title: Padding(
-          padding: const EdgeInsets.all(10.0),
-          child: Row(
-            children: [
-              Text(
-                "Appointments",
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ],
+    return RefreshIndicator(
+      // color: AppTheme.primaryColor,
+      onRefresh: _loadBookings,
+      child: Scaffold(
+        appBar: AppBar(
+          forceMaterialTransparency: true,
+          title: Padding(
+            padding: const EdgeInsets.all(10.0),
+            child: Row(
+              children: [
+                Text(
+                  "Appointments",
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-      body: Column(
-        children: [
-          SizedBox(height: 15),
-          AppointmentSearchBar(
-            controller: searchController,
-            onChanged: (value) {
-              setState(() {});
-            },
-            onFilterTap: () => openAppointmentFilters(this.context),
-          ),
+        body: Column(
+          children: [
+            SizedBox(height: 15),
+            AppointmentSearchBar(
+              controller: searchController,
+              onChanged: (value) {
+                setState(() {});
+              },
+              onFilterTap: () => openAppointmentFilters(this.context),
+            ),
 
-          SizedBox(height: 15),
-          Row(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 15),
-                child: _getActiveFilterCount() < 1
-                    ? Text(
-                        'No filters applied',
+            SizedBox(height: 15),
+            Row(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: 15),
+                  child: _getActiveFilterCount() < 1
+                      ? Text(
+                          'No filters applied',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF6B7280),
+                          ),
+                        )
+                      : Container(
+                          height: 25,
+                          width: 60,
+                          decoration: BoxDecoration(
+                            color: Colors.black,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Center(
+                            child: Text(
+                              '${_getActiveFilterCount()} active',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                ),
+
+                if (_filters.groupBy != AppointmentGroupBy.none) ...[
+                  const SizedBox(width: 5),
+                  Container(
+                    height: 25,
+                    width: 80,
+                    decoration: BoxDecoration(
+                      color: Colors.black,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        HugeIcon(
+                          icon: HugeIcons.strokeRoundedLayer,
+                          color: Colors.white,
+                          size: 15,
+                        ),
+                        SizedBox(width: 3),
+                        Text(
+                          '${_filters.groupBy.label}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                const Spacer(),
+                Padding(
+                  padding: const EdgeInsets.only(right: 15),
+                  child: Container(
+                    height: 25,
+                    width: 45,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(12),
+                      color: Colors.grey.shade200,
+                    ),
+                    child: Center(
+                      child: Text(
+                        '${bookingProvider.currentPage} / ${bookingProvider.totalPages}',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF6B7280),
                         ),
-                      )
-                    : Container(
-                        height: 25,
-                        width: 60,
-                        decoration: BoxDecoration(
-                          color: Colors.black,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Center(
-                          child: Text(
-                            '${_getActiveFilterCount()} active',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
                       ),
-              ),
-
-              if (_filters.groupBy != AppointmentGroupBy.none) ...[
-                const SizedBox(width: 5),
-                Container(
-                  height: 25,
-                  width: 80,
-                  decoration: BoxDecoration(
-                    color: Colors.black,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      HugeIcon(
-                        icon: HugeIcons.strokeRoundedLayer,
-                        color: Colors.white,
-                        size: 15,
-                      ),
-                      SizedBox(width: 3),
-                      Text(
-                        '${_filters.groupBy.label}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ],
+            ),
 
-              const Spacer(),
-              Padding(
-                padding: const EdgeInsets.only(right: 15),
-                child: Container(
-                  height: 25,
-                  width: 45,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
-                    borderRadius: BorderRadius.circular(12),
-                    color: Colors.grey.shade200,
-                  ),
-                  child: Center(
+            SizedBox(height: 5),
+
+            bookingProvider.isLoading
+                ? const Padding(
+                    padding: EdgeInsets.all(30),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: Color(0xFFC03355),
+                      ),
+                    ),
+                  )
+                : filteredBookings.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(30),
                     child: Text(
-                      '${bookingProvider.currentPage} / ${bookingProvider.totalPages}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF6B7280),
+                      searchController.text.isNotEmpty
+                          ? 'No matching appointments found'
+                          : 'No appointments found',
+                    ),
+                  )
+                : _filters.groupBy == AppointmentGroupBy.none
+                ? Expanded(
+                    child: SingleChildScrollView(
+                      controller: _scrollController,
+                      physics: AlwaysScrollableScrollPhysics(),
+                      child: Column(
+                        children: filteredBookings.map((booking) {
+                          return AppointmentCard(
+                            onTap: () => context.pushNamed(
+                              AppRoutes.bookingDetail,
+                              extra: booking,
+                            ),
+                            clientName: booking.customerName,
+                            clientEmail: booking.customerEmail,
+                            clientPhone: booking.customerPhone,
+                            appointmentTime:
+                                '${_formatTime(booking.startDateTime)} - '
+                                '${_formatTime(booking.endDateTime)}',
+                            serviceName: booking.appointmentTypeName,
+                            status: booking.displayStatus,
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  )
+                : Expanded(
+                    child: SingleChildScrollView(
+                      controller: _scrollController,
+                      physics: AlwaysScrollableScrollPhysics(),
+                      child: Column(
+                        children: [
+                          ...groupNames.map((groupName) {
+                            final groupItems = groupedBookings[groupName]!;
+
+                            // Check whether this date group represents today.
+                            bool isToday = false;
+
+                            if (_filters.groupBy == AppointmentGroupBy.day) {
+                              final today = DateTime.now();
+
+                              final todayLabel =
+                                  '${today.day.toString().padLeft(2, '0')}/'
+                                  '${today.month.toString().padLeft(2, '0')}/'
+                                  '${today.year}';
+
+                              isToday = groupName == todayLabel;
+                            }
+
+                            return Column(
+                              children: [
+                                AppointmentDayHeader(
+                                  title: isToday ? 'Today' : groupName,
+                                  appointmentSummary:
+                                      '${_groupCounts[groupName] ?? groupItems.length} Appointments',
+                                  isToday: isToday,
+                                ),
+
+                                const SizedBox(height: 20),
+
+                                ...groupItems.map(
+                                  (booking) => AppointmentCard(
+                                    onTap: () => context.pushNamed(
+                                      AppRoutes.bookingDetail,
+                                      extra: booking,
+                                    ),
+                                    clientName: booking.customerName,
+                                    clientEmail: booking.customerEmail,
+                                    clientPhone: booking.customerPhone,
+                                    appointmentTime:
+                                        '${_formatTime(booking.startDateTime)} - '
+                                        '${_formatTime(booking.endDateTime)}',
+                                    serviceName: booking.appointmentTypeName,
+                                    status: booking.displayStatus,
+                                  ),
+                                ),
+
+                                const SizedBox(height: 15),
+                              ],
+                            );
+                          }),
+                        ],
                       ),
                     ),
                   ),
+            if (bookingProvider.isLoadingMore)
+              const Padding(
+                padding: EdgeInsets.all(20),
+                child: Center(
+                  child: CircularProgressIndicator(color: Color(0xFFC03355)),
                 ),
               ),
-            ],
-          ),
-
-          SizedBox(height: 5),
-
-          bookingProvider.isLoading
-              ? const Padding(
-                  padding: EdgeInsets.all(30),
-                  child: Center(
-                    child: CircularProgressIndicator(color: Color(0xFFC03355)),
-                  ),
-                )
-              : filteredBookings.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(30),
-                  child: Text(
-                    searchController.text.isNotEmpty
-                        ? 'No matching appointments found'
-                        : 'No appointments found',
-                  ),
-                )
-              : _filters.groupBy == AppointmentGroupBy.none
-              ? Expanded(
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    physics: AlwaysScrollableScrollPhysics(),
-                    child: Column(
-                      children: filteredBookings.map((booking) {
-                        return AppointmentCard(
-                          onTap: () => context.pushNamed(
-                            AppRoutes.bookingDetail,
-                            extra: booking,
-                          ),
-                          clientName: booking.customerName,
-                          clientEmail: booking.customerEmail,
-                          clientPhone: booking.customerPhone,
-                          appointmentTime:
-                              '${_formatTime(booking.startDateTime)} - '
-                              '${_formatTime(booking.endDateTime)}',
-                          serviceName: booking.appointmentTypeName,
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                )
-              : Expanded(
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    physics: AlwaysScrollableScrollPhysics(),
-                    child: Column(
-                      children: [
-                        ...groupNames.map((groupName) {
-                          final groupItems = groupedBookings[groupName]!;
-
-                          // Check whether this date group represents today.
-                          bool isToday = false;
-
-                          if (_filters.groupBy == AppointmentGroupBy.day) {
-                            final today = DateTime.now();
-
-                            final todayLabel =
-                                '${today.day.toString().padLeft(2, '0')}/'
-                                '${today.month.toString().padLeft(2, '0')}/'
-                                '${today.year}';
-
-                            isToday = groupName == todayLabel;
-                          }
-
-                          return Column(
-                            children: [
-                              AppointmentDayHeader(
-                                title: isToday ? 'Today' : groupName,
-                                appointmentSummary:
-                                    '${_groupCounts[groupName] ?? groupItems.length} Appointments',
-                                isToday: isToday,
-                              ),
-
-                              const SizedBox(height: 20),
-
-                              ...groupItems.map(
-                                (booking) => AppointmentCard(
-                                  onTap: () => context.pushNamed(
-                                    AppRoutes.bookingDetail,
-                                    extra: booking,
-                                  ),
-                                  clientName: booking.customerName,
-                                  clientEmail: booking.customerEmail,
-                                  clientPhone: booking.customerPhone,
-                                  appointmentTime:
-                                      '${_formatTime(booking.startDateTime)} - '
-                                      '${_formatTime(booking.endDateTime)}',
-                                  serviceName: booking.appointmentTypeName,
-                                ),
-                              ),
-
-                              const SizedBox(height: 15),
-                            ],
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-                ),
-          if (bookingProvider.isLoadingMore)
-            const Padding(
-              padding: EdgeInsets.all(20),
-              child: Center(
-                child: CircularProgressIndicator(color: Color(0xFFC03355)),
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

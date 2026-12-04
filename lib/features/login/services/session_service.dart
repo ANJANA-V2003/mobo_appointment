@@ -9,7 +9,6 @@ class SessionService {
   const FlutterSecureStorage();
 
   static const String _sessionKey = 'odoo_session';
-
   static const String _serverUrlKey = 'server_url';
   static const String _databaseKey = 'database';
   static const String _usernameKey = 'username';

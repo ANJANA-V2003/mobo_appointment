@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_filter_model.dart';
-import 'package:mobo_appointment_project/features/appointments/services/appointment_domain_service.dart';
+import 'package:mobo_appointment_project/features/appointments/services/booking_services/appointment_domain_service.dart';
 import 'package:odoo_rpc/odoo_rpc.dart';
 
 class AppointmentBookingService {
@@ -87,6 +87,7 @@ class AppointmentBookingService {
           'start',
           'stop',
           'partner_ids',
+          'access_token',
           'appointment_type_id',
           'user_id',
           'resource_ids',
@@ -109,13 +110,17 @@ class AppointmentBookingService {
       },
     });
 
+    debugPrint('============ACCESS_TOKEN: $result');
+
     for (final event in result) {
-      debugPrint('========== EVENT DETAILS ==========');
+      // debugPrint('========== EVENT DETAILS ==========');
       event.forEach((key, value) {
         debugPrint('$key: $value');
       });
+      // debugPrint('CALENDAR EVENT: $event');
+
     }
-    debugPrint('bookingField: $result');
+    // debugPrint('bookingField: $result');
     if (result is! List || result.isEmpty) {
       return [];
     }
@@ -346,13 +351,13 @@ class AppointmentBookingService {
   }
 
   // to get the name
-  String _many2oneName(dynamic value) {
-    if (value is List && value.length > 1) {
-      return value[1]?.toString() ?? '';
-    }
-
-    return '';
-  }
+  // String _many2oneName(dynamic value) {
+  //   if (value is List && value.length > 1) {
+  //     return value[1]?.toString() ?? '';
+  //   }
+  //
+  //   return '';
+  // }
 
   Future<List<Map<String, dynamic>>> _fetchRelatedRecords({
     required OdooClient client,
@@ -535,6 +540,4 @@ class AppointmentBookingService {
 
     return result is int ? result : 0;
   }
-
-  // changes
 }

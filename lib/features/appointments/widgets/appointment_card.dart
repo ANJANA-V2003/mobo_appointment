@@ -7,6 +7,7 @@ class AppointmentCard extends StatelessWidget {
   final String appointmentTime;
   final String serviceName;
   final String? clientEmail;
+  final String? status;
   final String? clientPhone;
   final List<List<dynamic>> serviceIcon;
   final Color? serviceIconColor;
@@ -24,6 +25,7 @@ class AppointmentCard extends StatelessWidget {
     this.isLoading = false,
     this.clientEmail,
     this.clientPhone,
+    this.status,
   });
 
   static const Color primaryColor = Color(0xFFC03355);
@@ -34,7 +36,8 @@ class AppointmentCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-      child: GestureDetector(onTap: onTap,
+      child: GestureDetector(
+        onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
             color: isDark ? Colors.grey.shade900 : Colors.white,
@@ -149,6 +152,26 @@ class AppointmentCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      height: 18,
+                      width: 65,
+                      decoration: BoxDecoration(
+                        color: Color(0xFFFAEFF3),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Center(
+                        child: Text(
+                          status!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: primaryColor,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),

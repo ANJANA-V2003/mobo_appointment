@@ -3,8 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:hugeicons/hugeicons.dart';
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
+import 'package:mobo_appointment_project/core/theme/app_theme.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_booking_model.dart';
 import 'package:mobo_appointment_project/features/appointments/widgets/actions_drop_down_widget.dart';
+import 'package:mobo_appointment_project/features/login/provider/auth_provider.dart';
+import 'package:odoo_rpc/odoo_rpc.dart';
+import 'package:provider/provider.dart';
 
 class AppointmentDetailsScreen extends StatefulWidget {
   const AppointmentDetailsScreen({super.key, required this.booking});
@@ -16,6 +20,7 @@ class AppointmentDetailsScreen extends StatefulWidget {
 
 class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
   String selectedTab = 'Contact';
+  bool isUpdatingStatus = false;
   String parseHtmlString(String htmlString) {
     final document = html_parser.parse(htmlString);
     return document.body?.text.trim() ?? '';
@@ -42,6 +47,177 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
     // in your provider, booking.id is set to the calendar event ID.
     return widget.booking.id;
   }
+  // changes
+
+  late AppointmentBookingModel currentBooking;
+
+  @override
+  void initState() {
+    super.initState();
+    currentBooking = widget.booking;
+  }
+
+  Future<void> _refreshBookingDetails() async {
+    final client = context.read<AuthProvider>().client;
+
+    if (client == null) return;
+
+    try {
+      final eventId = _getCalendarEventId();
+
+      final result = await client.callKw({
+        'model': 'calendar.event',
+        'method': 'search_read',
+        'args': [
+          [
+            ['id', '=', eventId],
+          ],
+        ],
+        'kwargs': {
+          'fields': ['appointment_status'],
+        },
+      });
+
+      if (!mounted) return;
+
+      if (result is List && result.isNotEmpty) {
+        final updatedStatus = result.first['appointment_status']?.toString();
+
+        if (updatedStatus != null) {
+          setState(() {
+            currentBooking = currentBooking.copyWith(status: updatedStatus);
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Failed to refresh booking details: $e');
+    }
+  }
+
+  Future<void> _updateBookingStatus(String status) async {
+    if (isUpdatingStatus) return;
+
+    final authProvider = context.read<AuthProvider>();
+    final OdooClient? client = authProvider.client;
+
+    if (client == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Odoo connection not available')),
+      );
+      return;
+    }
+
+    final eventId = _getCalendarEventId();
+
+    setState(() {
+      isUpdatingStatus = true;
+    });
+
+    try {
+      await client.callKw({
+        'model': 'calendar.event',
+        'method': 'write',
+        'args': [
+          [eventId],
+          {'appointment_status': status},
+        ],
+        'kwargs': {},
+      });
+
+      await _refreshBookingDetails();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Booking status updated successfully')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to update booking: $e')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          isUpdatingStatus = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _showCancelDialog(BuildContext context) async {
+    await showDialog(
+      context: context,
+      builder: (dialogContext) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return AlertDialog(
+          constraints: BoxConstraints(minWidth: 320),
+          backgroundColor: isDark ? Colors.grey[900] : Colors.white,
+          title: const Text('Confirm Cancel'),
+          content: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text(
+                'This appointment will be cancelled.\n'
+                'You can change the status later.',
+              ),
+            ],
+          ),
+          actions: [
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.primaryColor,
+                      shape: RoundedRectangleBorder(
+                        side: BorderSide(
+                          color: AppTheme.primaryColor,
+                          width: 2,
+                        ),
+                        borderRadius: BorderRadiusGeometry.circular(12),
+                      ),
+                    ),
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: const Text(
+                      'Keep',
+                      style: TextStyle(
+                        color: AppTheme.primaryColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryColor,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadiusGeometry.circular(12),
+                      ),
+                    ),
+                    onPressed: () {
+                      _updateBookingStatus('cancelled');
+                      context.pop();
+                    },
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +243,10 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
 
               context.pushNamed(AppRoutes.message, extra: eventId);
             },
-            icon: HugeIcon(icon: HugeIcons.strokeRoundedMessageMultiple01,color: Colors.grey.shade500,),
+            icon: HugeIcon(
+              icon: HugeIcons.strokeRoundedMessageMultiple01,
+              color: Colors.grey.shade500,
+            ),
           ),
 
           // Actions dropdown
@@ -78,12 +257,15 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
                 debugPrint('Send Email clicked');
               },
               onCheckIn: () {
+                _updateBookingStatus('attended');
                 debugPrint('Check In clicked');
               },
               onNoShow: () {
+                _updateBookingStatus('no_show');
                 debugPrint('No Show clicked');
               },
               onCancel: () {
+                _showCancelDialog(context);
                 debugPrint('Cancel clicked');
               },
             ),
@@ -93,7 +275,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(15),
         children: [
-          _BookingSummaryCard(booking: widget.booking),
+          _BookingSummaryCard(booking: currentBooking),
           const SizedBox(height: 18),
 
           // Choice chips, like the reference image
@@ -173,9 +355,9 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
       case 'Contact':
         return Column(
           children: [
-            _InfoRow(label: 'Customer', trailing: widget.booking.customerName),
-            _InfoRow(label: 'Email', trailing: widget.booking.customerEmail),
-            _InfoRow(label: 'Phone', trailing: widget.booking.customerPhone),
+            _InfoRow(label: 'Customer', trailing: currentBooking.customerName),
+            _InfoRow(label: 'Email', trailing: currentBooking.customerEmail),
+            _InfoRow(label: 'Phone', trailing: currentBooking.customerPhone),
           ],
         );
 
@@ -184,30 +366,62 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
           children: [
             _InfoRow(
               label: 'Appointment',
-              trailing: widget.booking.appointmentTypeName,
+              trailing: currentBooking.appointmentTypeName,
             ),
-            _InfoRow(label: 'Staff', trailing: widget.booking.staffName),
-            _InfoRow(label: 'Status', trailing: widget.booking.status),
+            _InfoRow(label: 'Staff', trailing: currentBooking.staffName),
+            _InfoRow(label: 'Status', trailing: currentBooking.status),
 
             _InfoRow(
               label: 'Format',
-              trailing: widget.booking.videoLink.isNotEmpty
+              trailing: currentBooking.videoLink.isNotEmpty
                   ? 'Online'
                   : 'Not specified',
             ),
             _InfoRow(
               label: 'Video Link',
-              trailing:
-                  widget.booking.videoLink != "false" &&
-                      widget.booking.videoLink.isNotEmpty
-                  ? widget.booking.videoLink
-                  : 'Not available',
+              // trailing:
+              //     currentBooking.videoLink != "false" &&
+              //         currentBooking.videoLink.isNotEmpty
+              //     ? currentBooking.videoLink
+              //     : 'Not available',
             ),
+            Container(
+              height: 40,
+              padding: EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade200,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      currentBooking.videoLink != false &&
+                              currentBooking.videoLink.isNotEmpty
+                          ? Expanded(
+                              child: Text(
+                                currentBooking.videoLink,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontWeight: FontWeight.w500),
+                              ),
+                            )
+                          : Text(
+                              "Not Available",
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontWeight: FontWeight.w500),
+                            ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 10),
           ],
         );
 
       case 'Attendees':
-        final attendees = widget.booking.attendees;
+        final attendees = currentBooking.attendees;
 
         if (attendees.isEmpty) {
           return const Text('No attendees found.');
@@ -235,7 +449,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
         );
 
       case 'Intake':
-        final answers = widget.booking.intakeAnswers;
+        final answers = currentBooking.intakeAnswers;
 
         if (answers.isEmpty) {
           return const Text('No intake answers available.');
@@ -263,7 +477,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
           }).toList(),
         );
       case 'Notes':
-        final notes = parseHtmlString(widget.booking.notes);
+        final notes = parseHtmlString(currentBooking.notes);
 
         return Text(
           notes != "false" && notes.isNotEmpty
@@ -408,7 +622,12 @@ class _BookingSummaryCard extends StatelessWidget {
           ),
           Divider(height: 1, color: Colors.grey.shade300),
           Padding(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 16,
+              bottom: 5,
+            ),
             child: Column(
               children: [
                 _InfoRow(
@@ -432,10 +651,10 @@ class _BookingSummaryCard extends StatelessWidget {
 
 class _SectionCard extends StatelessWidget {
   final String title;
-  final String? subtitle;
+  // final String? subtitle;
   final Widget child;
 
-  const _SectionCard({required this.title, this.subtitle, required this.child});
+  const _SectionCard({required this.title, required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -462,17 +681,25 @@ class _SectionCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    style: const TextStyle(fontSize: 11, color: Colors.grey),
-                  ),
+                // if (subtitle != null)
+                //   Text(
+                //     subtitle!,
+                //     style: const TextStyle( color: Colors.grey),
+                //   ),
               ],
             ),
           ),
           Divider(height: 1, color: Colors.grey.shade300),
           const SizedBox(height: 14),
-          Padding(padding: const EdgeInsets.all(16), child: child),
+          Padding(
+            padding: const EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 12,
+              bottom: 5,
+            ),
+            child: child,
+          ),
         ],
       ),
     );
@@ -498,7 +725,13 @@ class _InfoRow extends StatelessWidget {
             ),
           ),
           if (trailing != null)
-            Text(trailing!, style: TextStyle(fontWeight: FontWeight.w500)),
+            Text(
+              trailing!,
+              style: TextStyle(
+                fontWeight: FontWeight.w500,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
         ],
       ),
     );

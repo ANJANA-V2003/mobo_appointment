@@ -4,10 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:hugeicons/styles/stroke_rounded.dart';
-import 'package:mobo_appointment_project/core/providers/role_provider.dart';
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
 import 'package:mobo_appointment_project/core/theme/app_theme.dart';
-import 'package:mobo_appointment_project/features/appointments/services/appointment_service.dart';
 import 'package:mobo_appointment_project/features/profile/providers/profile_provider.dart';
 import 'package:provider/provider.dart';
 

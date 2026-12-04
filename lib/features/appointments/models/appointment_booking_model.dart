@@ -123,6 +123,33 @@ class AppointmentBookingModel {
     );
   }
 
+  AppointmentBookingModel copyWith({
+    String? status,
+  }) {
+    return AppointmentBookingModel(
+      id: id,
+      customerId: customerId,
+      customerName: customerName,
+      customerPhone: customerPhone,
+      customerEmail: customerEmail,
+      appointmentTypeId: appointmentTypeId,
+      appointmentTypeName: appointmentTypeName,
+      staffId: staffId,
+      staffName: staffName,
+      resourceId: resourceId,
+      resourceName: resourceName,
+      startDateTime: startDateTime,
+      endDateTime: endDateTime,
+      status: status ?? this.status,
+      attendees: attendees,
+      intakeAnswers: intakeAnswers,
+      bookingLines: bookingLines,
+      description: description,
+      videoLink: videoLink,
+      notes: notes,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,

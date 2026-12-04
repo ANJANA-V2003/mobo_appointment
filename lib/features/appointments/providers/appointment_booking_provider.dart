@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:mobo_appointment_project/features/appointments/services/booking_services/appointment_booking_service.dart';
 import 'package:odoo_rpc/odoo_rpc.dart';
 
 import '../models/appointment_booking_model.dart';
-import '../services/appointment_booking_service.dart';
 
 class AppointmentBookingProvider extends ChangeNotifier {
   final AppointmentBookingService _service = AppointmentBookingService();
@@ -305,6 +305,8 @@ class AppointmentBookingProvider extends ChangeNotifier {
         );
       }
 
+
+
       if (loadMore) {
         _bookings = [..._bookings, ...newBookings];
       } else {
@@ -317,6 +319,8 @@ class AppointmentBookingProvider extends ChangeNotifier {
           'Customer: ${booking.customerName} | '
           'Status: ${booking.status}',
         );
+        debugPrint('EVENT ID: ${booking.id}');
+        debugPrint('BOOKING LINES: ${booking.bookingLines}');
       }
     } catch (e) {
       _errorMessage = e.toString();

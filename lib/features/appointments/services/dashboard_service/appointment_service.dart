@@ -1,13 +1,12 @@
-import 'package:flutter/widgets.dart';
+import 'package:mobo_appointment_project/features/appointments/models/appointment_type_model.dart';
+import 'package:mobo_appointment_project/features/appointments/models/attendee_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/card_models/booking_type_count_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/card_models/peak_hours_model.dart';
+import 'package:mobo_appointment_project/features/appointments/models/event_model.dart';
+import 'package:mobo_appointment_project/features/appointments/models/resource_model.dart';
 import 'package:odoo_rpc/odoo_rpc.dart';
 import 'package:timezone/timezone.dart' as tz;
 
-import '../models/event_model.dart';
-import '../models/attendee_model.dart';
-import '../models/appointment_type_model.dart';
-import '../models/resource_model.dart';
 
 class AppointmentService {
   Future<int> fetchCustomerCount({required OdooClient client}) async {

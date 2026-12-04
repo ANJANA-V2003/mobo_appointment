@@ -4,11 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
+import 'package:mobo_appointment_project/core/theme/app_theme.dart';
 import 'package:mobo_appointment_project/features/appointments/models/card_models/booking_type_count_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/card_models/no_show_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/card_models/staff_calendar/staff_calendar_service.dart';
 import 'package:mobo_appointment_project/features/appointments/providers/appointment_provider.dart';
-import 'package:mobo_appointment_project/features/appointments/services/appointment_service.dart';
+import 'package:mobo_appointment_project/features/appointments/services/dashboard_service/appointment_service.dart';
 import 'package:mobo_appointment_project/features/appointments/widgets/appointment_speed_dial.dart';
 import 'package:mobo_appointment_project/features/dashboard/widgets/dashboard_header.dart';
 import 'package:mobo_appointment_project/features/dashboard/widgets/manager_dashboard_widgets/booking_by_type_card.dart';
@@ -294,6 +295,18 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
       userId: userId,
     );
   }
+  Future<void> _refreshAllData() async {
+    if (!mounted) return;
+    await Future.wait([
+      _loadBookingTypes(),
+      _loadPeakHours(),
+      _loadQuickNavigationCounts(),
+      _checkRevenueModules(),
+      _loadNoShowRate(),
+      _loadUtilization(),
+      _loadProfile(),
+    ]);
+  }
 
   @override
   void initState() {
@@ -301,13 +314,7 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _loadBookingTypes();
-        _loadPeakHours();
-        _loadQuickNavigationCounts();
-        _checkRevenueModules();
-        _loadNoShowRate();
-        _loadUtilization();
-        _loadProfile();
+        _refreshAllData();
       }
     });
   }
@@ -318,271 +325,275 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
 
     final profile = profileProvider.profile;
     final avatarBase64 = profile?.avatarBase64;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          "Dashboard",
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        actions: [
-          GestureDetector(
-            child: Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: CircleAvatar(
-                backgroundImage: avatarBase64 != null && avatarBase64.isNotEmpty
-                    ? MemoryImage(base64Decode(avatarBase64))
-                    : null,
-                child: avatarBase64 == null || avatarBase64.isEmpty
-                    ? const Icon(Icons.person, size: 40, color: Colors.grey)
-                    : null,
-              ),
-            ),
-            onTap: () {
-              context.pushNamed(AppRoutes.profile);
-            },
+    return RefreshIndicator(
+      color: AppTheme.primaryColor,
+      onRefresh:_refreshAllData,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            "Dashboard",
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
-        ],
-        forceMaterialTransparency: true,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.vertical,
-          physics: ScrollPhysics.alwaysScrollable(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const DashboardHeader(
-                description: 'Manage your billing operations\nefficiently',
+          actions: [
+            GestureDetector(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: CircleAvatar(
+                  backgroundImage: avatarBase64 != null && avatarBase64.isNotEmpty
+                      ? MemoryImage(base64Decode(avatarBase64))
+                      : null,
+                  child: avatarBase64 == null || avatarBase64.isEmpty
+                      ? const Icon(Icons.person, size: 40, color: Colors.grey)
+                      : null,
+                ),
               ),
+              onTap: () {
+                context.pushNamed(AppRoutes.profile);
+              },
+            ),
+          ],
+          forceMaterialTransparency: true,
+        ),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.vertical,
+            physics: ScrollPhysics.alwaysScrollable(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const DashboardHeader(
+                  description: 'Manage your billing operations\nefficiently',
+                ),
 
-              Stack(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: 15, top: 8),
-                    child: StaffFilter(
-                      selectedFilter: _selectedStaffFilter,
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedStaffFilter = value;
-                        });
-                        _loadNoShowRate();
-                        _loadBookingTypes();
-                        _loadPeakHours();
-                        _loadUtilization();
-                      },
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 20),
-                    child: TimeframeSelector(
-                      onDateChanged: (range) {
-                        setState(() {
-                          _selectedDateRange = range;
-                        });
-
-                        _loadBookingTypes();
-                        _loadPeakHours();
-                        _loadNoShowRate();
-                        _loadUtilization();
-                      },
-                    ),
-                  ),
-                ],
-              ),
-
-              SizedBox(height: 8),
-
-              title_widget(text: 'Appointments Overview'),
-
-              SingleChildScrollView(
-                physics: ScrollPhysics.alwaysScrollable(),
-                scrollDirection: Axis.horizontal,
-                child: Column(
+                Stack(
                   children: [
-                    Row(
-                      children: [
-                        SizedBox(width: 7),
-                        Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: GestureDetector(
-                            onTap: () {},
-                            child: Consumer<AppointmentProvider>(
-                              builder:
-                                  (
-                                    BuildContext context,
-                                    AppointmentProvider provider,
-                                    Widget? child,
-                                  ) {
-                                    // if (provider.isUtilizationLoading) {
-                                    //   return const Center(
-                                    //     child: CircularProgressIndicator(),
-                                    //   );
-                                    // }
-                                    return UtilizationCard(
-                                      utilizationRate: provider.utilizationRate,
-                                    );
-                                  },
-                            ),
-                          ),
-                        ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 15, top: 8),
+                      child: StaffFilter(
+                        selectedFilter: _selectedStaffFilter,
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedStaffFilter = value;
+                          });
+                          _loadNoShowRate();
+                          _loadBookingTypes();
+                          _loadPeakHours();
+                          _loadUtilization();
+                        },
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 20),
+                      child: TimeframeSelector(
+                        onDateChanged: (range) {
+                          setState(() {
+                            _selectedDateRange = range;
+                          });
 
-                        const SizedBox(width: 4),
-                        Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: GestureDetector(
-                            onTap: () {},
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 8, bottom: 8),
-                              child: NoShowCard(noShowRate: _noShowRate),
-                            ),
-                          ),
-                        ),
-                        if (_canShowRevenue == true) ...[
-                          const SizedBox(width: 12),
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8, bottom: 8),
-                            child: RevenueCard(utilizationRate: 40),
-                          ),
-                        ],
-
-                        const SizedBox(width: 12),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8, bottom: 8),
-                          child: BookingByTypeCard(bookingTypes: _bookingTypes),
-                        ),
-                        const SizedBox(width: 15),
-                      ],
+                          _loadBookingTypes();
+                          _loadPeakHours();
+                          _loadNoShowRate();
+                          _loadUtilization();
+                        },
+                      ),
                     ),
                   ],
                 ),
-              ),
-              title_widget(text: 'Quick Navigation'),
 
-              SizedBox(height: 5),
+                SizedBox(height: 8),
 
-              Consumer<AppointmentProvider>(
-                builder: (context, provider, child) {
-                  String subtitle;
+                title_widget(text: 'Appointments Overview'),
 
-                  if (provider.isQuickCountsLoading) {
-                    subtitle = 'Loading customers...';
-                  } else if (provider.quickCountsError != null) {
-                    subtitle = 'Unable to load customers';
-                  } else {
-                    subtitle = '${provider.customerCount} active profiles';
-                  }
+                SingleChildScrollView(
+                  physics: ScrollPhysics.alwaysScrollable(),
+                  scrollDirection: Axis.horizontal,
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          SizedBox(width: 7),
+                          Padding(
+                            padding: const EdgeInsets.all(8.0),
+                            child: GestureDetector(
+                              onTap: () {},
+                              child: Consumer<AppointmentProvider>(
+                                builder:
+                                    (
+                                      BuildContext context,
+                                      AppointmentProvider provider,
+                                      Widget? child,
+                                    ) {
+                                      // if (provider.isUtilizationLoading) {
+                                      //   return const Center(
+                                      //     child: CircularProgressIndicator(),
+                                      //   );
+                                      // }
+                                      return UtilizationCard(
+                                        utilizationRate: provider.utilizationRate,
+                                      );
+                                    },
+                              ),
+                            ),
+                          ),
 
-                  return nav_cards(
-                    title: 'Customers',
-                    subTitle: subtitle,
-                    icon: HugeIcons.strokeRoundedUserMultiple03,
-                    onTap: () {},
-                  );
-                },
-              ),
-              SizedBox(height: 5),
-              Consumer<AppointmentProvider>(
-                builder: (context, provider, child) {
-                  String subtitle;
+                          const SizedBox(width: 4),
+                          Padding(
+                            padding: const EdgeInsets.all(8.0),
+                            child: GestureDetector(
+                              onTap: () {},
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 8, bottom: 8),
+                                child: NoShowCard(noShowRate: _noShowRate),
+                              ),
+                            ),
+                          ),
+                          if (_canShowRevenue == true) ...[
+                            const SizedBox(width: 12),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8, bottom: 8),
+                              child: RevenueCard(utilizationRate: 40),
+                            ),
+                          ],
 
-                  if (provider.isQuickCountsLoading) {
-                    subtitle = 'Loading appointment types...';
-                  } else if (provider.quickCountsError != null) {
-                    subtitle = 'Unable to load appointment types';
-                  } else {
-                    subtitle =
-                        '${provider.appointmentTypeCount} active services';
-                  }
-
-                  return nav_cards(
-                    title: 'Appointment types',
-                    subTitle: subtitle,
-                    icon: HugeIcons.strokeRoundedCalendarFold,
-                    onTap: () {},
-                  );
-                },
-              ),
-
-              SizedBox(height: 8),
-              title_widget(text: "Peak Hours"),
-              SizedBox(height: 8),
-
-              Padding(
-                padding: const EdgeInsets.only(left: 10),
-                child: Consumer<AppointmentProvider>(
-                  builder: (context, provider, child) {
-                    if (provider.isPeakHoursLoading) {
-                      return const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(20),
-                          child: CircularProgressIndicator(),
-                        ),
-                      );
-                    }
-
-                    if (provider.peakHoursError != null) {
-                      return TextButton(
-                        onPressed: _loadPeakHours,
-                        child: const Text('Failed to load Peak Hours. Retry'),
-                      );
-                    }
-                    // can change the working hours here...
-                    final businessHours = provider.peakHours
-                        .where((item) => item.hour >= 8 && item.hour <= 20)
-                        .toList();
-
-                    if (businessHours.every((item) => item.count == 0)) {
-                      return const Text('No appointment data available.');
-                    }
-
-                    final hourlyData = businessHours
-                        .map((item) => item.count.toDouble())
-                        .toList();
-
-                    final hourLabels = businessHours
-                        .map((item) => item.label)
-                        .toList();
-
-                    final peakIndex = hourlyData.indexOf(
-                      hourlyData.reduce((a, b) => a > b ? a : b),
-                    );
-
-                    return GestureDetector(
-                      onTap: () => context.pushNamed(AppRoutes.appointments),
-                      child: PeakHoursCard(
-                        subtitle: 'Busiest time: ${hourLabels[peakIndex]}',
-                        hourlyData: hourlyData,
-                        hourLabels: hourLabels,
+                          const SizedBox(width: 12),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8, bottom: 8),
+                            child: BookingByTypeCard(bookingTypes: _bookingTypes),
+                          ),
+                          const SizedBox(width: 15),
+                        ],
                       ),
+                    ],
+                  ),
+                ),
+                title_widget(text: 'Quick Navigation'),
+
+                SizedBox(height: 5),
+
+                Consumer<AppointmentProvider>(
+                  builder: (context, provider, child) {
+                    String subtitle;
+
+                    if (provider.isQuickCountsLoading) {
+                      subtitle = 'Loading customers...';
+                    } else if (provider.quickCountsError != null) {
+                      subtitle = 'Unable to load customers';
+                    } else {
+                      subtitle = '${provider.customerCount} active profiles';
+                    }
+
+                    return nav_cards(
+                      title: 'Customers',
+                      subTitle: subtitle,
+                      icon: HugeIcons.strokeRoundedUserMultiple03,
+                      onTap: () {},
                     );
                   },
                 ),
-              ),
+                SizedBox(height: 5),
+                Consumer<AppointmentProvider>(
+                  builder: (context, provider, child) {
+                    String subtitle;
 
-              const SizedBox(height: 50),
-            ],
+                    if (provider.isQuickCountsLoading) {
+                      subtitle = 'Loading appointment types...';
+                    } else if (provider.quickCountsError != null) {
+                      subtitle = 'Unable to load appointment types';
+                    } else {
+                      subtitle =
+                          '${provider.appointmentTypeCount} active services';
+                    }
+
+                    return nav_cards(
+                      title: 'Appointment types',
+                      subTitle: subtitle,
+                      icon: HugeIcons.strokeRoundedCalendarFold,
+                      onTap: () {},
+                    );
+                  },
+                ),
+
+                SizedBox(height: 8),
+                title_widget(text: "Peak Hours"),
+                SizedBox(height: 8),
+
+                Padding(
+                  padding: const EdgeInsets.only(left: 10),
+                  child: Consumer<AppointmentProvider>(
+                    builder: (context, provider, child) {
+                      if (provider.isPeakHoursLoading) {
+                        return const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(20),
+                            child: CircularProgressIndicator(),
+                          ),
+                        );
+                      }
+
+                      if (provider.peakHoursError != null) {
+                        return TextButton(
+                          onPressed: _loadPeakHours,
+                          child: const Text('Failed to load Peak Hours. Retry'),
+                        );
+                      }
+                      // can change the working hours here...
+                      final businessHours = provider.peakHours
+                          .where((item) => item.hour >= 8 && item.hour <= 20)
+                          .toList();
+
+                      if (businessHours.every((item) => item.count == 0)) {
+                        return const Text('No appointment data available.');
+                      }
+
+                      final hourlyData = businessHours
+                          .map((item) => item.count.toDouble())
+                          .toList();
+
+                      final hourLabels = businessHours
+                          .map((item) => item.label)
+                          .toList();
+
+                      final peakIndex = hourlyData.indexOf(
+                        hourlyData.reduce((a, b) => a > b ? a : b),
+                      );
+
+                      return GestureDetector(
+                        onTap: () => context.pushNamed(AppRoutes.appointments),
+                        child: PeakHoursCard(
+                          subtitle: 'Busiest time: ${hourLabels[peakIndex]}',
+                          hourlyData: hourlyData,
+                          hourLabels: hourLabels,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                const SizedBox(height: 50),
+              ],
+            ),
           ),
         ),
+        floatingActionButton: // use speed dial flutter
+        AppointmentSpeedDial(
+          onCreateAppointment: () {
+            // Open your Create Appointment screen
+            // context.pushNamed('createAppointment');
+          },
+
+          onCreateCustomer: () {
+            // Open your Create Customer screen
+            // context.pushNamed('createCustomer');
+          },
+
+          onCreateAppointmentType: () {
+            // Open your Appointment Type form
+            // context.pushNamed('createAppointmentType');
+          },
+        ),
+
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       ),
-      floatingActionButton: // use speed dial flutter
-      AppointmentSpeedDial(
-        onCreateAppointment: () {
-          // Open your Create Appointment screen
-          // context.pushNamed('createAppointment');
-        },
-
-        onCreateCustomer: () {
-          // Open your Create Customer screen
-          // context.pushNamed('createCustomer');
-        },
-
-        onCreateAppointmentType: () {
-          // Open your Appointment Type form
-          // context.pushNamed('createAppointmentType');
-        },
-      ),
-
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 }
