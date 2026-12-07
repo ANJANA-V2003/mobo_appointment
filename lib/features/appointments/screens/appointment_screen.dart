@@ -602,12 +602,22 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                     ),
                   )
                 : filteredBookings.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(30),
-                    child: Text(
-                      searchController.text.isNotEmpty
-                          ? 'No matching appointments found'
-                          : 'No appointments found',
+                ? Expanded(
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Padding(
+                          padding: const EdgeInsets.all(30),
+                          child: Center(
+                            child: Text(
+                              searchController.text.isNotEmpty
+                                  ? 'No matching appointments found'
+                                  : 'No appointments found',
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   )
                 : _filters.groupBy == AppointmentGroupBy.none

@@ -28,6 +28,9 @@ class AppointmentBookingModel {
   final String videoLink;
   final String notes;
 
+  final String accessToken;
+
+
   const AppointmentBookingModel({
     required this.id,
     this.customerId,
@@ -50,7 +53,7 @@ class AppointmentBookingModel {
     this.bookingLines = const [],
     this.description = '',
     this.videoLink = '',
-    this.notes='',
+    this.notes='', required this.accessToken,
 
 
   });
@@ -120,11 +123,13 @@ class AppointmentBookingModel {
       description: json['description'] ?? '',
       videoLink: json['videoLink'] ?? '',
       notes: json['notes']??'',
+      accessToken: json['accessToken']?.toString() ?? '',
     );
   }
 
   AppointmentBookingModel copyWith({
     String? status,
+    String? accessToken,
   }) {
     return AppointmentBookingModel(
       id: id,
@@ -147,6 +152,10 @@ class AppointmentBookingModel {
       description: description,
       videoLink: videoLink,
       notes: notes,
+      accessToken: accessToken ?? this.accessToken,
+
+      //changes
+
     );
   }
 
@@ -174,6 +183,7 @@ class AppointmentBookingModel {
       'description': description,
       'videoLink': videoLink,
       'notes': notes,
+      'accessToken': accessToken,
     };
   }
 }

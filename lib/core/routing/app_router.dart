@@ -6,6 +6,7 @@ import 'package:hugeicons/styles/stroke_rounded.dart';
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
 import 'package:mobo_appointment_project/features/appointments/screens/appointment_chatter_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/screens/appointment_details_screen.dart';
+import 'package:mobo_appointment_project/features/appointments/screens/appointment_reschedule_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/screens/appointment_screen.dart';
 
 import 'package:mobo_appointment_project/features/dashboard/dashboard_screen.dart';
@@ -175,6 +176,14 @@ final GoRouter appRouter = GoRouter(
 
         return AppointmentChatterScreen(eventId: eventId);
       },
+    ),
+
+    GoRoute(
+      path: '/appointment-reschedule',
+      name: AppRoutes.schedule,
+      builder: (context, state) => AppointmentRescheduleScreen(
+        booking: state.extra as AppointmentBookingModel,
+      ),
     ),
 
     StatefulShellRoute.indexedStack(

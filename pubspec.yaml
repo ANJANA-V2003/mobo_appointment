@@ -57,6 +57,7 @@ dependencies:
   flutter_speed_dial: ^8.0.0
   html: ^0.15.7
   flutter_widget_from_html: ^0.17.4
+  table_calendar: ^3.3.0
 
 
 

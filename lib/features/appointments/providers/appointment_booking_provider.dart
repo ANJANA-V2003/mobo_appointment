@@ -200,6 +200,9 @@ class AppointmentBookingProvider extends ChangeNotifier {
       final newBookings = bookingLines.map((booking) {
         final eventId = _many2oneId(booking['calendar_event_id']);
         final event = eventMap[eventId];
+        debugPrint(
+          'Event ID: $eventId | Access Token: ${event?['access_token']}',
+        );
 
         final eventPartnerIds = event?['partner_ids'] as List? ?? [];
 
@@ -239,8 +242,10 @@ class AppointmentBookingProvider extends ChangeNotifier {
           description: (event?['description'] ?? '').toString(),
           videoLink: (event?['videocall_location'] ?? '').toString(),
           notes: (event?['notes']??'').toString(),
+          accessToken: (event?['access_token'] ?? '').toString(),
         );
       }).toList();
+
 
       // Add cancelled events that have no booking line.
       final bookingEventIds = bookingLines
@@ -255,7 +260,9 @@ class AppointmentBookingProvider extends ChangeNotifier {
         if (status != 'cancelled' || bookingEventIds.contains(eventId)) {
           continue;
         }
-
+        debugPrint(
+          'Event ID: $eventId | Access Token: ${event['access_token']}',
+        );
         final staff = event['user_id'];
         final staffIdFromEvent = _many2oneId(staff);
 
@@ -301,6 +308,7 @@ class AppointmentBookingProvider extends ChangeNotifier {
             description: (event['description'] ?? '').toString(),
             videoLink: (event['videocall_location'] ?? '').toString(),
             notes: (event['notes']??'').toString(),
+            accessToken: (event['access_token'] ?? '').toString(),
           ),
         );
       }
@@ -321,6 +329,7 @@ class AppointmentBookingProvider extends ChangeNotifier {
         );
         debugPrint('EVENT ID: ${booking.id}');
         debugPrint('BOOKING LINES: ${booking.bookingLines}');
+
       }
     } catch (e) {
       _errorMessage = e.toString();
@@ -419,4 +428,6 @@ class AppointmentBookingProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+
 }

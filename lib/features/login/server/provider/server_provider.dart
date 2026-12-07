@@ -46,8 +46,8 @@ class ServerProvider extends ChangeNotifier {
       _databases = await _service.fetchDatabases(config.fullUrl);
 
       if (_databases.isNotEmpty) {
-        selectedDatabase =_databases.first.name;
-      }else {
+        selectedDatabase = _databases.first.name;
+      } else {
         errorMessage = 'No databases found';
       }
     } catch (e) {
@@ -75,11 +75,9 @@ class ServerProvider extends ChangeNotifier {
 
     notifyListeners();
   }
-  
+
   void updateDatabase(String? value) {
     selectedDatabase = value;
     notifyListeners();
   }
-
-
 }

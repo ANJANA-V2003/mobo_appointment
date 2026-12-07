@@ -5,6 +5,7 @@ import 'package:mobo_appointment_project/core/theme/theme_provider.dart';
 import 'package:mobo_appointment_project/core/widgets/app_lock_gate.dart';
 import 'package:mobo_appointment_project/features/appointments/providers/appointment_booking_provider.dart';
 import 'package:mobo_appointment_project/features/appointments/providers/appointment_provider.dart';
+import 'package:mobo_appointment_project/features/appointments/reschedule_appointment/providers/appointment_reschedule_provider.dart';
 import 'package:mobo_appointment_project/features/dashboard/providers/staff_dashboard_provider.dart';
 import 'package:mobo_appointment_project/features/login/provider/auth_provider.dart';
 import 'package:mobo_appointment_project/features/login/server/provider/server_provider.dart';
@@ -33,6 +34,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => AppointmentProvider()),
         ChangeNotifierProvider(create: (_) => StaffDashboardProvider()),
         ChangeNotifierProvider(create: (_) => AppointmentBookingProvider()),
+        ChangeNotifierProvider(create: (_) => AppointmentRescheduleProvider()),
       ],
       child: const MyApp(),
     ),

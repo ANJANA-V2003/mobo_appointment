@@ -5,8 +5,10 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
 import 'package:mobo_appointment_project/core/theme/app_theme.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_booking_model.dart';
+import 'package:mobo_appointment_project/features/appointments/reschedule_appointment/services/appointment_reschedule_service.dart';
 import 'package:mobo_appointment_project/features/appointments/widgets/actions_drop_down_widget.dart';
 import 'package:mobo_appointment_project/features/login/provider/auth_provider.dart';
+import 'package:mobo_appointment_project/shared/widgets/snack_bar/custom_snack_bar.dart';
 import 'package:odoo_rpc/odoo_rpc.dart';
 import 'package:provider/provider.dart';
 
@@ -128,21 +130,62 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Booking status updated successfully')),
+      CustomSnackbar.showSuccess(
+        context,
+        'Booking status updated successfully',
       );
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
+      CustomSnackbar.showError(
         context,
-      ).showSnackBar(SnackBar(content: Text('Failed to update booking: $e')));
+        'Failed to update booking: $e',
+      );
     } finally {
       if (mounted) {
         setState(() {
           isUpdatingStatus = false;
         });
       }
+    }
+  }
+
+  Future<void> testAvailability() async {
+    final client = context.read<AuthProvider>().client;
+
+    if (client == null) return;
+
+    final service = AppointmentRescheduleService();
+
+    try {
+      final result = await service.fetchAvailabilityData(
+        client: client,
+        appointmentTypeId: currentBooking.appointmentTypeId!,
+        askedMonth: '2026-12',
+        timezone: context.read<AuthProvider>().userTimezone,
+        staffUserId: currentBooking.staffId,
+      );
+
+      final months = result['slots'] as List? ?? [];
+
+      for (final month in months) {
+        debugPrint('MONTH: ${month['month']}');
+
+        final weeks = month['weeks'] as List? ?? [];
+
+        for (final week in weeks) {
+          for (final day in week) {
+            final availableSlots = day['slots'] as List? ?? [];
+
+            if (availableSlots.isNotEmpty) {
+              debugPrint('DATE: ${day['day']}');
+              debugPrint('AVAILABLE SLOTS: $availableSlots');
+            }
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Availability test failed: $e');
     }
   }
 
@@ -254,6 +297,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
             padding: const EdgeInsets.only(right: 12),
             child: ActionsDropdown(
               onSendEmail: () {
+                testAvailability();
                 debugPrint('Send Email clicked');
               },
               onCheckIn: () {
@@ -276,6 +320,29 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
         padding: const EdgeInsets.all(15),
         children: [
           _BookingSummaryCard(booking: currentBooking),
+          const SizedBox(height: 15),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {
+                context.pushNamed(AppRoutes.schedule,
+                extra: currentBooking);
+              },
+              child: const Text(
+                'Reschedule Appointment',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              style: ElevatedButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: AppTheme.primaryColor,
+                side: const BorderSide(color: AppTheme.primaryColor),
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 18),
 
           // Choice chips, like the reference image
@@ -326,8 +393,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
             title: _tabTitle(selectedTab),
             child: _tabContent(selectedTab),
           ),
-
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
         ],
       ),
     );
