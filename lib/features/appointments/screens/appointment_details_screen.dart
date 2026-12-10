@@ -13,8 +13,9 @@ import 'package:odoo_rpc/odoo_rpc.dart';
 import 'package:provider/provider.dart';
 
 class AppointmentDetailsScreen extends StatefulWidget {
-  const AppointmentDetailsScreen({super.key, required this.booking});
+  const AppointmentDetailsScreen({super.key, required this.booking, this.onStatusUpdated});
   final AppointmentBookingModel booking;
+  final Future<void> Function()? onStatusUpdated;
   @override
   State<AppointmentDetailsScreen> createState() =>
       _AppointmentDetailsScreenState();
@@ -23,6 +24,15 @@ class AppointmentDetailsScreen extends StatefulWidget {
 class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
   String selectedTab = 'Contact';
   bool isUpdatingStatus = false;
+
+  bool get isCheckInDone {
+    return currentBooking.status == 'attended';
+  }
+
+  bool get isNoShowDone {
+    return currentBooking.status == 'no_show';
+  }
+
   String parseHtmlString(String htmlString) {
     final document = html_parser.parse(htmlString);
     return document.body?.text.trim() ?? '';
@@ -49,7 +59,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
     // in your provider, booking.id is set to the calendar event ID.
     return widget.booking.id;
   }
-  // changes
+
 
   late AppointmentBookingModel currentBooking;
 
@@ -84,7 +94,6 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
 
       if (result is List && result.isNotEmpty) {
         final updatedStatus = result.first['appointment_status']?.toString();
-
         if (updatedStatus != null) {
           setState(() {
             currentBooking = currentBooking.copyWith(status: updatedStatus);
@@ -103,9 +112,8 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
     final OdooClient? client = authProvider.client;
 
     if (client == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Odoo connection not available')),
-      );
+
+      CustomSnackbar.showServerUnreachable(context);
       return;
     }
 
@@ -127,6 +135,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
       });
 
       await _refreshBookingDetails();
+      await widget.onStatusUpdated?.call();
 
       if (!mounted) return;
 
@@ -137,10 +146,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      CustomSnackbar.showError(
-        context,
-        'Failed to update booking: $e',
-      );
+      CustomSnackbar.showError(context, 'Failed to update booking: $e');
     } finally {
       if (mounted) {
         setState(() {
@@ -286,7 +292,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
 
               context.pushNamed(AppRoutes.message, extra: eventId);
             },
-            icon: HugeIcon(
+            icon: HugeIcon(size: 24,
               icon: HugeIcons.strokeRoundedMessageMultiple01,
               color: Colors.grey.shade500,
             ),
@@ -296,10 +302,9 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: ActionsDropdown(
-              onSendEmail: () {
-                testAvailability();
-                debugPrint('Send Email clicked');
-              },
+              isCheckInDisabled: isUpdatingStatus || isCheckInDone,
+
+              isNoShowDisabled: isUpdatingStatus || isNoShowDone,
               onCheckIn: () {
                 _updateBookingStatus('attended');
                 debugPrint('Check In clicked');
@@ -325,8 +330,7 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
             width: double.infinity,
             child: ElevatedButton(
               onPressed: () {
-                context.pushNamed(AppRoutes.schedule,
-                extra: currentBooking);
+                context.pushNamed(AppRoutes.schedule, extra: currentBooking);
               },
               child: const Text(
                 'Reschedule Appointment',

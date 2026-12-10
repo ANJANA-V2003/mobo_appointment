@@ -62,8 +62,8 @@ class AppointmentBookingService {
     required DateTime startDate,
     required DateTime endDate,
     Set<String> statuses = const {},
-    int limit = 20,
-    int offset = 0,
+    int? limit = 10,
+    int offset = 5,
   }) async {
     final domain = _domainService.buildEventDomain(
       startDate: startDate,
@@ -104,7 +104,8 @@ class AppointmentBookingService {
           'videocall_location',
         ],
         'order': 'start asc, id asc',
-        'limit': limit,
+        if (limit != null) 'limit': limit,
+        // 'limit': limit,
         'offset': offset,
         'context': {'active_test': false},
       },

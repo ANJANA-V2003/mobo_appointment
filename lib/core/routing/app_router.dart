@@ -8,6 +8,7 @@ import 'package:mobo_appointment_project/features/appointments/screens/appointme
 import 'package:mobo_appointment_project/features/appointments/screens/appointment_details_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/screens/appointment_reschedule_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/screens/appointment_screen.dart';
+import 'package:mobo_appointment_project/features/appointments/widgets/views/appointment_calendar_view.dart';
 
 import 'package:mobo_appointment_project/features/dashboard/dashboard_screen.dart';
 import 'package:mobo_appointment_project/features/dashboard/dashboard_tab_screen.dart';
@@ -159,12 +160,25 @@ final GoRouter appRouter = GoRouter(
       name: AppRoutes.search,
       builder: (context, state) => const SearchCustomerScreen(),
     ),
+    // GoRoute(
+    //   path: '/booking-detail',
+    //   name: AppRoutes.bookingDetail,
+    //   builder: (context, state) {
+    //     final booking = state.extra as AppointmentBookingModel;
+    //     return AppointmentDetailsScreen(booking: booking);
+    //   },
+    // ),
     GoRoute(
       path: '/booking-detail',
       name: AppRoutes.bookingDetail,
       builder: (context, state) {
-        final booking = state.extra as AppointmentBookingModel;
-        return AppointmentDetailsScreen(booking: booking);
+        final extra = state.extra as Map<String, dynamic>;
+
+        return AppointmentDetailsScreen(
+          booking: extra['booking'] as AppointmentBookingModel,
+          onStatusUpdated:
+          extra['onStatusUpdated'] as Future<void> Function()?,
+        );
       },
     ),
 

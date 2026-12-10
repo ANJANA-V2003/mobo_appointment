@@ -8,6 +8,7 @@ import 'package:mobo_appointment_project/core/services/biometric_service.dart';
 import 'package:mobo_appointment_project/core/theme/app_theme.dart';
 import 'package:mobo_appointment_project/core/theme/theme_provider.dart';
 import 'package:mobo_appointment_project/features/settings/widgets/cards/custom_card_1.dart';
+import 'package:mobo_appointment_project/shared/widgets/snack_bar/custom_snack_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -108,8 +109,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             mode: LaunchMode.inAppBrowserView,
           );
           if (!webOk && mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Could not open contact page.')),
+            // ScaffoldMessenger.of(context).showSnackBar(
+            //   SnackBar(content: Text('Could not open contact page.')),
+            // );
+            CustomSnackbar.showError(
+              context,
+              'Could not open contact page.',
             );
           }
         }
@@ -122,23 +127,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ok = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
         }
         if (!ok && mounted) {
-          ScaffoldMessenger.of(
+          // ScaffoldMessenger.of(
+          //   context,
+          // ).showSnackBar(SnackBar(content: Text('Could not open link.')));
+          CustomSnackbar.showError(
             context,
-          ).showSnackBar(SnackBar(content: Text('Could not open link.')));
+            'Could not open link.',
+          );
         }
         return;
       }
 
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!ok && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No app available to open this link.')),
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(content: Text('No app available to open this link.')),
+        // );
+
+        CustomSnackbar.showError(
+          context,
+          'No app available to open this link.',
         );
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open link. ${e.toString()}')),
+      // ScaffoldMessenger.of(context).showSnackBar(
+      //   SnackBar(content: Text('Could not open link. ${e.toString()}')),
+      // );
+      CustomSnackbar.showError(
+        context,
+        'Could not open link. ${e.toString()}',
       );
     }
   }
@@ -180,10 +198,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
       if (!available) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('No enrolled biometrics found on this device.'),
-            ),
+          // ScaffoldMessenger.of(context).showSnackBar(
+          //   const SnackBar(
+          //     content: Text('No enrolled biometrics found on this device.'),
+          //   ),
+          // );
+          CustomSnackbar.showError(
+            context,
+            'No enrolled biometrics found on this device.',
           );
         }
         return;
@@ -206,10 +228,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       debugPrint('Biometric error: ${e.message}');
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.message ?? 'Biometric authentication failed.'),
-          ),
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(
+        //     content: Text(e.message ?? 'Biometric authentication failed.'),
+        //   ),
+        // );
+        CustomSnackbar.showError(
+          context,
+          'Biometric authentication failed.',
         );
       }
     } finally {
@@ -527,14 +553,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       if (!context.mounted) return;
 
                                       if (!success) {
-                                        ScaffoldMessenger.of(
+                                        // ScaffoldMessenger.of(
+                                        //   context,
+                                        // ).showSnackBar(
+                                        //   const SnackBar(
+                                        //     content: Text(
+                                        //       'Failed to update timezone',
+                                        //     ),
+                                        //   ),
+                                        // );
+                                        CustomSnackbar.showError(
                                           context,
-                                        ).showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'Failed to update timezone',
-                                            ),
-                                          ),
+                                          'Failed to update timezone.',
                                         );
                                       }
                                     },

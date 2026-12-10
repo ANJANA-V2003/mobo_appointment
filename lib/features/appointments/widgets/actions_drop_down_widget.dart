@@ -2,17 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 class ActionsDropdown extends StatefulWidget {
-  final VoidCallback onSendEmail;
+  // final VoidCallback onSendEmail;
   final VoidCallback onCheckIn;
   final VoidCallback onNoShow;
   final VoidCallback onCancel;
+  final bool isCheckInDisabled;
+  final bool isNoShowDisabled;
 
   const ActionsDropdown({
     super.key,
-    required this.onSendEmail,
+    // required this.onSendEmail,
     required this.onCheckIn,
     required this.onNoShow,
     required this.onCancel,
+    this.isCheckInDisabled = false,
+    this.isNoShowDisabled = false,
   });
 
   @override
@@ -28,10 +32,11 @@ class _ActionsDropdownState extends State<ActionsDropdown> {
     required String title,
     // required IconData icon,
     required VoidCallback onTap,
+    bool isDisabled = false,
     Color color = Colors.black87,
   }) {
     return InkWell(
-      onTap: () {
+      onTap: isDisabled?null:() {
         overlayController.hide();
         onTap();
       },
@@ -46,7 +51,7 @@ class _ActionsDropdownState extends State<ActionsDropdown> {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: color,
+                color:isDisabled?Colors.grey.shade400: color,
               ),
             ),
           ],
@@ -83,25 +88,20 @@ class _ActionsDropdownState extends State<ActionsDropdown> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _buildActionItem(
-                        title: 'Send Email',
-                        // icon: Icons.email_outlined,
-                        onTap: widget.onSendEmail,
-                      ),
+
                       _buildActionItem(
                         title: 'Check In',
-                        // icon: Icons.check_circle_outline,
                         onTap: widget.onCheckIn,
+                        isDisabled: widget.isCheckInDisabled,
                       ),
+
                       _buildActionItem(
                         title: 'No Show',
-                        // icon: Icons.person_off_outlined,
                         onTap: widget.onNoShow,
+                        isDisabled: widget.isNoShowDisabled,
                       ),
-                      // const Divider(height: 1),
                       _buildActionItem(
                         title: 'Cancel',
-                        // icon: Icons.cancel_outlined,
                         color: Colors.red,
                         onTap: widget.onCancel,
                       ),
@@ -121,7 +121,7 @@ class _ActionsDropdownState extends State<ActionsDropdown> {
             padding: const EdgeInsets.all(10),
             child: HugeIcon(
               icon: HugeIcons.strokeRoundedEllipsisVertical,
-              size: 25,
+              size: 28,
               color: Colors.grey.shade500,
             ),
           ),

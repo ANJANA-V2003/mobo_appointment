@@ -21,17 +21,17 @@ class AppointmentBookingProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
 
   String? get errorMessage => _errorMessage;
+//pagination variables
 
-  static const int _pageSize = 20;
+  static const int _pageSize = 10;
 
   int _offset = 0;
 
+
+
   int _totalEventCount = 0;
+  int get totalEventCount => _totalEventCount;
 
-  int get totalPages => (_totalEventCount + _pageSize - 1) ~/ _pageSize;
-
-  int get currentPage =>
-      _offset == 0 ? 0 : (_offset + _pageSize - 1) ~/ _pageSize;
 
   bool _hasMore = true;
   bool _isLoadingMore = false;
@@ -39,7 +39,7 @@ class AppointmentBookingProvider extends ChangeNotifier {
   bool get hasMore => _hasMore;
   bool get isLoadingMore => _isLoadingMore;
 
-  // changes
+
 
   List<Map<String, dynamic>> _chatterMessages = [];
   bool _isLoadingChatter = false;
@@ -56,8 +56,9 @@ class AppointmentBookingProvider extends ChangeNotifier {
     Set<String> statuses = const {},
     int? staffId,
     bool isManager = false,
-    String? groupByField, // change
+    String? groupByField,
     bool loadMore = false,
+    bool fetchAll = false,
   }) async {
     if (loadMore) {
       if (_isLoadingMore || !_hasMore) return;
@@ -103,21 +104,31 @@ class AppointmentBookingProvider extends ChangeNotifier {
 
       debugPrint('Provider Groups: $_groups');
       //  Fetch calendar events using date and status filters
+      // final events = await _service.fetchCalendarEvents(
+      //   // individual apt cards
+      //   client: client,
+      //   startDate: startDate,
+      //   endDate: endDate,
+      //   statuses: statuses,
+      //   limit: _pageSize,
+      //   offset: _offset,
+      // );
       final events = await _service.fetchCalendarEvents(
-        // individual apt cards
         client: client,
         startDate: startDate,
         endDate: endDate,
         statuses: statuses,
-        limit: _pageSize,
-        offset: _offset,
+        limit: fetchAll ? null : _pageSize,
+        offset: fetchAll ? 0 : _offset,
       );
 
-      if (events.length < _pageSize) {
-        _hasMore = false;
-      }
+      if (!fetchAll) {
+        if (events.length < _pageSize) {
+          _hasMore = false;
+        }
 
-      _offset += events.length;
+        _offset += events.length;
+      }
 
       // No matching calendar events
       if (events.isEmpty) {
@@ -301,7 +312,6 @@ class AppointmentBookingProvider extends ChangeNotifier {
             startDateTime: _parseDateTime(event['start']),
             endDateTime: _parseDateTime(event['stop']),
             status: _mapBookingStatus(status),
-            //changes
             attendees: attendeesByEventId[eventId] ?? [],
             intakeAnswers: intakeAnswersByEventId[eventId] ?? [],
             bookingLines: bookingLinesByEventId[eventId] ?? [],
@@ -400,7 +410,12 @@ class AppointmentBookingProvider extends ChangeNotifier {
 
   void clearBookings() {
     _bookings = [];
+    _groups = [];
+    _offset = 0;
+    _totalEventCount = 0;
+    _hasMore = true;
     _errorMessage = null;
+
     notifyListeners();
   }
 
