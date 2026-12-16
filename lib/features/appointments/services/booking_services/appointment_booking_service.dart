@@ -161,8 +161,8 @@ class AppointmentBookingService {
       'kwargs': {},
     });
 
-    debugPrint('Group By Field: $groupByField');
-    debugPrint('Group Results: $result');
+    // debugPrint('Group By Field: $groupByField');
+    // debugPrint('Group Results: $result');
 
     if (result is! List) {
       return [];
@@ -243,6 +243,294 @@ class AppointmentBookingService {
         .map((item) => Map<String, dynamic>.from(item))
         .toList();
   }
+
+  // the booking creation methods
+
+  Future<List<Map<String, dynamic>>> searchCustomers({
+    required OdooClient client,
+    String searchQuery = '',
+  }) async {
+    final domain = <dynamic>[
+      ['customer_rank', '>', 0],
+    ];
+
+    if (searchQuery.trim().isNotEmpty) {
+      final query = searchQuery.trim();
+
+      domain.addAll([
+        '|',
+        '|',
+        ['name', 'ilike', query],
+        ['phone', 'ilike', query],
+        ['email', 'ilike', query],
+      ]);
+    }
+
+    final result = await client.callKw({
+      'model': 'res.partner',
+      'method': 'search_read',
+      'args': [],
+      'kwargs': {
+        'domain': domain,
+        'fields': [
+          'id',
+          'name',
+          'phone',
+          'email',
+        ],
+        'order': 'name asc',
+        'limit': 50,
+      },
+    });
+
+    if (result is! List || result.isEmpty) {
+      return [];
+    }
+
+    return result
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+
+
+  Future<List<Map<String, dynamic>>> fetchAppointmentTypes({
+    required OdooClient client,
+  }) async {
+    try {
+      final result = await client.callKw({
+        'model': 'appointment.type',
+        'method': 'search_read',
+        'args': [],
+        'kwargs': {
+          'fields': ['id', 'name'],
+          'order': 'name asc',
+        },
+      });
+
+      // debugPrint("Appointment types : ${result}");
+
+      return List<Map<String, dynamic>>.from(result);
+    } catch (e) {
+      debugPrint('Fetch appointment types error: $e');
+      rethrow;
+    }
+  }
+
+
+  Future<List<Map<String, dynamic>>> fetchAllAttendees({
+    required OdooClient client,
+  }) async {
+    try {
+      // Fetch all existing calendar event IDs.
+      final events = await client.callKw({
+        'model': 'calendar.event',
+        'method': 'search_read',
+        'args': [],
+        'kwargs': {
+          'fields': ['id'],
+        },
+      });
+
+      if (events is! List || events.isEmpty) return [];
+
+      final eventIds = events
+          .whereType<Map>()
+          .map((event) => event['id'] as int)
+          .toList();
+
+      // Reuse your existing attendee method.
+      final attendees = await fetchAttendees(
+        client: client,
+        eventIds: eventIds,
+      );
+
+      // Keep only unique partners.
+      final uniqueAttendees = <int, Map<String, dynamic>>{};
+
+      for (final attendee in attendees) {
+        final partner = attendee['partner_id'];
+
+        if (partner is List && partner.isNotEmpty) {
+          final partnerId = partner[0] as int;
+          uniqueAttendees.putIfAbsent(partnerId, () => attendee);
+        }
+      }
+
+      return uniqueAttendees.values.toList();
+    } catch (e) {
+      debugPrint('Fetch all attendees error: $e');
+      rethrow;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> searchAttendees({
+    required OdooClient client,
+    required String search,
+  }) async {
+    final result = await client.callKw({
+      'model': 'calendar.attendee',
+      'method': 'search_read',
+      'args': [
+        [
+          ['partner_id', '!=', false],
+          '|',
+          ['partner_id.name', 'ilike', search],
+          ['email', 'ilike', search],
+        ],
+      ],
+      'kwargs': {
+        'fields': [
+          'partner_id',
+          'display_name',
+          'common_name',
+          'email',
+        ],
+        'limit': 30,
+        'order': 'id desc',
+      },
+    });
+
+    final attendees = <Map<String, dynamic>>[];
+    final addedPartnerIds = <int>{};
+
+    for (final item in result) {
+      final attendee = Map<String, dynamic>.from(item);
+      final partner = attendee['partner_id'];
+
+      if (partner is List && partner.isNotEmpty) {
+        final partnerId = partner[0] as int;
+
+        if (addedPartnerIds.add(partnerId)) {
+          attendees.add(attendee);
+        }
+      }
+    }
+
+    return attendees;
+  }
+
+
+  Future<List<Map<String, dynamic>>> fetchStaffUsersForAppointmentType({
+    required OdooClient client,
+    required int appointmentTypeId,
+  }) async {
+    final result = await client.callKw({
+      'model': 'appointment.type',
+      'method': 'read',
+      'args': [
+        [appointmentTypeId],
+      ],
+      'kwargs': {
+        'fields': ['staff_user_ids', 'responsible_id'],
+      },
+    });
+
+    if (result is! List || result.isEmpty) return [];
+
+    final appointmentType = result[0];
+
+    final staffIds = List<int>.from(
+      appointmentType['staff_user_ids'] ?? [],
+    );
+
+// Use Responsible as fallback when no staff are assigned.
+    final responsible = appointmentType['responsible_id'];
+
+    if (staffIds.isEmpty &&
+        responsible is List &&
+        responsible.isNotEmpty) {
+      staffIds.add(responsible[0] as int);
+    }
+
+    debugPrint('Responsible: $responsible');
+    debugPrint('Final Staff IDs: $staffIds');
+
+    if (staffIds.isEmpty) return [];
+
+    if (staffIds.isEmpty) return [];
+
+    final staffResult = await client.callKw({
+      'model': 'res.users',
+      'method': 'search_read',
+      'args': [
+        [
+          ['id', 'in', staffIds],
+        ],
+      ],
+      'kwargs': {
+        'fields': ['id', 'name', 'partner_id'],
+        'order': 'name asc',
+      },
+    });
+
+    return List<Map<String, dynamic>>.from(staffResult);
+  }
+
+// creates the actual calendar event
+
+  Future<int> createCalendarEvent({
+    required OdooClient client,
+    required String name,
+    required int appointmentTypeId,
+    required int organizerId,
+    required List<int> attendeePartnerIds,
+    required DateTime start,
+    required DateTime end,
+    required String notes,
+  }) async {
+    final result = await client.callKw({
+      'model': 'calendar.event',
+      'method': 'create',
+      'args': [
+        {
+          'name': name,
+          'appointment_type_id': appointmentTypeId,
+          'user_id': organizerId,
+          'partner_ids': [
+            [6, 0, attendeePartnerIds],
+          ],
+          'start': start.toUtc().toString().substring(0, 19),
+          'stop': end.toUtc().toString().substring(0, 19),
+          'appointment_status': 'booked',
+          'description': notes,
+        },
+      ],
+      'kwargs': {},
+    });
+
+    return result as int;
+  }
+
+  // links it to the appointment module booking system.
+
+  Future<int> createAppointmentBookingLine({
+    required OdooClient client,
+    required int eventId,
+    required int organizerId,
+    int? resourceId,
+    int capacityReserved = 1,
+  }) async {
+    final values = {
+      'calendar_event_id': eventId,
+      'appointment_user_id': organizerId,
+      'capacity_reserved': capacityReserved,
+      if (resourceId != null)
+        'appointment_resource_id': resourceId,
+    };
+
+    final result = await client.callKw({
+      'model': 'appointment.booking.line',
+      'method': 'create',
+      'args': [values],
+      'kwargs': {},
+    });
+
+    return result as int;
+  }
+
+  //
 
   Future<List<Map<String, dynamic>>> fetchIntakeAnswers({
     required OdooClient client,
@@ -540,5 +828,32 @@ class AppointmentBookingService {
     });
 
     return result is int ? result : 0;
+  }
+
+  // temporary
+
+  Future<void> debugBookingLineFields({
+    required OdooClient client,
+  }) async {
+    final result = await client.callKw({
+      'model': 'appointment.booking.line',
+      'method': 'fields_get',
+      'args': [],
+      'kwargs': {
+        'attributes': [
+          'string',
+          'type',
+          'required',
+          'readonly',
+          'relation',
+        ],
+      },
+    });
+
+    if (result is Map) {
+      result.forEach((name, details) {
+        debugPrint('$name: $details');
+      });
+    }
   }
 }

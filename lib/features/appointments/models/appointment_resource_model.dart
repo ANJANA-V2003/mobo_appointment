@@ -1,4 +1,4 @@
-class ResourceModel {
+class AppointmentResourceModel {
   final int id;
   final String name;
   final int? companyId;
@@ -13,7 +13,7 @@ class ResourceModel {
 
   final String? timezone;
 
-  ResourceModel({
+  AppointmentResourceModel({
     required this.id,
     required this.name,
     this.companyId,
@@ -25,10 +25,10 @@ class ResourceModel {
     this.timezone,
   });
 
-  factory ResourceModel.fromJson(Map<String, dynamic> json) {
+  factory AppointmentResourceModel.fromJson(Map<String, dynamic> json) {
     // final user = json['user_id'];
     final calendar = json['calendar_id'];
-    return ResourceModel(
+    return AppointmentResourceModel(
       id: json['id'] ?? 0,
       name: json['name']?.toString() ?? '',
       companyId: _getRelationId(json['company_id']),

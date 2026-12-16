@@ -21,25 +21,20 @@ class AppointmentBookingProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
 
   String? get errorMessage => _errorMessage;
-//pagination variables
+  //pagination variables
 
   static const int _pageSize = 10;
 
   int _offset = 0;
 
-
-
   int _totalEventCount = 0;
   int get totalEventCount => _totalEventCount;
-
 
   bool _hasMore = true;
   bool _isLoadingMore = false;
 
   bool get hasMore => _hasMore;
   bool get isLoadingMore => _isLoadingMore;
-
-
 
   List<Map<String, dynamic>> _chatterMessages = [];
   bool _isLoadingChatter = false;
@@ -48,6 +43,47 @@ class AppointmentBookingProvider extends ChangeNotifier {
   List<Map<String, dynamic>> get chatterMessages => _chatterMessages;
   bool get isLoadingChatter => _isLoadingChatter;
   String? get chatterErrorMessage => _chatterErrorMessage;
+
+  // customer fetching variables
+
+  List<Map<String, dynamic>> _customers = [];
+  bool _isLoadingCustomers = false;
+  String? _customerError;
+
+  List<Map<String, dynamic>> get customers => _customers;
+  bool get isLoadingCustomers => _isLoadingCustomers;
+  String? get customerError => _customerError;
+  //
+
+  // Appointment type fetching
+  List<Map<String, dynamic>> _appointmentTypes = [];
+  bool _isLoadingAppointmentTypes = false;
+
+  List<Map<String, dynamic>> get appointmentTypes => _appointmentTypes;
+  bool get isLoadingAppointmentTypes => _isLoadingAppointmentTypes;
+
+  List<Map<String, dynamic>> _attendees = [];
+  bool _isLoadingAttendees = false;
+
+  List<Map<String, dynamic>> get attendees => _attendees;
+  bool get isLoadingAttendees => _isLoadingAttendees;
+
+  List<Map<String, dynamic>> _staffUsers = [];
+  bool _isLoadingStaffUsers = false;
+
+  List<Map<String, dynamic>> get staffUsers => _staffUsers;
+  bool get isLoadingStaffUsers => _isLoadingStaffUsers;
+
+  //server side search variables
+
+  List<Map<String, dynamic>> _attendeeSearchResults = [];
+  bool _isSearchingAttendees = false;
+
+  List<Map<String, dynamic>> get attendeeSearchResults =>
+      _attendeeSearchResults;
+
+  bool get isSearchingAttendees => _isSearchingAttendees;
+
 
   Future<void> fetchBookings({
     required OdooClient client,
@@ -252,11 +288,10 @@ class AppointmentBookingProvider extends ChangeNotifier {
           bookingLines: bookingLinesByEventId[eventId] ?? [],
           description: (event?['description'] ?? '').toString(),
           videoLink: (event?['videocall_location'] ?? '').toString(),
-          notes: (event?['notes']??'').toString(),
+          notes: (event?['notes'] ?? '').toString(),
           accessToken: (event?['access_token'] ?? '').toString(),
         );
       }).toList();
-
 
       // Add cancelled events that have no booking line.
       final bookingEventIds = bookingLines
@@ -317,13 +352,11 @@ class AppointmentBookingProvider extends ChangeNotifier {
             bookingLines: bookingLinesByEventId[eventId] ?? [],
             description: (event['description'] ?? '').toString(),
             videoLink: (event['videocall_location'] ?? '').toString(),
-            notes: (event['notes']??'').toString(),
+            notes: (event['notes'] ?? '').toString(),
             accessToken: (event['access_token'] ?? '').toString(),
           ),
         );
       }
-
-
 
       if (loadMore) {
         _bookings = [..._bookings, ...newBookings];
@@ -339,7 +372,6 @@ class AppointmentBookingProvider extends ChangeNotifier {
         );
         debugPrint('EVENT ID: ${booking.id}');
         debugPrint('BOOKING LINES: ${booking.bookingLines}');
-
       }
     } catch (e) {
       _errorMessage = e.toString();
@@ -444,5 +476,146 @@ class AppointmentBookingProvider extends ChangeNotifier {
     }
   }
 
+  //
+  Future<void> searchCustomers({
+    required OdooClient client,
+    String searchQuery = '',
+  }) async {
+    _isLoadingCustomers = true;
+    _customerError = null;
+    notifyListeners();
 
+    try {
+      _customers = await _service.searchCustomers(
+        client: client,
+        searchQuery: searchQuery,
+      );
+    } catch (e) {
+      _customerError = e.toString();
+      debugPrint('Customer search error: $e');
+    } finally {
+      _isLoadingCustomers = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchAppointmentTypes({required OdooClient client}) async {
+    _isLoadingAppointmentTypes = true;
+    notifyListeners();
+
+    try {
+      _appointmentTypes = await _service.fetchAppointmentTypes(client: client);
+    } catch (e) {
+      debugPrint('Appointment type fetch error: $e');
+    } finally {
+      _isLoadingAppointmentTypes = false;
+      notifyListeners();
+    }
+  }
+  Future<void> fetchAllAttendees({required OdooClient client}) async {
+    _isLoadingAttendees = true;
+    notifyListeners();
+
+    try {
+      _attendees = await _service.fetchAllAttendees(client: client);
+    } catch (e) {
+      debugPrint('Fetch attendees error: $e');
+    } finally {
+      _isLoadingAttendees = false;
+      notifyListeners();
+    }
+  }
+  // changing the staff user method
+
+  Future<void> fetchStaffUsersForAppointmentType({
+    required OdooClient client,
+    required int appointmentTypeId,
+  }) async {
+    _isLoadingStaffUsers = true;
+    _staffUsers = [];
+    notifyListeners();
+
+    try {
+      _staffUsers = await _service.fetchStaffUsersForAppointmentType(
+        client: client,
+        appointmentTypeId: appointmentTypeId,
+      );
+    } catch (e) {
+      debugPrint('Fetch staff users error: $e');
+    } finally {
+      _isLoadingStaffUsers = false;
+      notifyListeners();
+    }
+  }
+
+  Future<int> createAppointmentBookingLine({
+    required OdooClient client,
+    required int eventId,
+    required int organizerId,
+    int? resourceId,
+    int capacityReserved = 1,
+  }) async {
+    return await _service.createAppointmentBookingLine(
+      client: client,
+      eventId: eventId,
+      organizerId: organizerId,
+      resourceId: resourceId,
+      capacityReserved: capacityReserved,
+    );
+  }
+
+  Future<int> createCalendarEvent({
+    required OdooClient client,
+    required String name,
+    required int appointmentTypeId,
+    required int organizerId,
+    required List<int> attendeePartnerIds,
+    required DateTime start,
+    required DateTime end,
+    required String notes
+  }) async {
+    return await _service.createCalendarEvent(
+      client: client,
+      name: name,
+      appointmentTypeId: appointmentTypeId,
+      organizerId: organizerId,
+      attendeePartnerIds: attendeePartnerIds,
+      start: start,
+      end: end, notes: notes,
+    );
+  }
+
+  //
+  Future<void> debugBookingLineFields({
+    required OdooClient client,
+  }) async {
+    await _service.debugBookingLineFields(client: client);
+  }
+
+  Future<void> searchAttendees({
+    required OdooClient client,
+    required String search,
+  }) async {
+    if (search.trim().isEmpty) {
+      _attendeeSearchResults = [];
+      notifyListeners();
+      return;
+    }
+
+    _isSearchingAttendees = true;
+    notifyListeners();
+
+    try {
+      _attendeeSearchResults = await _service.searchAttendees(
+        client: client,
+        search: search.trim(),
+      );
+    } catch (e) {
+      debugPrint('Search attendees error: $e');
+      _attendeeSearchResults = [];
+    } finally {
+      _isSearchingAttendees = false;
+      notifyListeners();
+    }
+  }
 }

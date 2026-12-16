@@ -97,6 +97,7 @@ class AppointmentListView extends StatelessWidget {
                   '${formatTime(booking.endDateTime)}',
               serviceName: booking.appointmentTypeName,
               status: booking.displayStatus,
+              meetingLink: booking.videoLink,
             );
           }).toList(),
         ),
@@ -143,6 +144,7 @@ class AppointmentListView extends StatelessWidget {
                         '${formatTime(booking.endDateTime)}',
                     serviceName: booking.appointmentTypeName,
                     status: booking.displayStatus,
+                    meetingLink: booking.videoLink,
                   ),
                 ),
                 const SizedBox(height: 15),

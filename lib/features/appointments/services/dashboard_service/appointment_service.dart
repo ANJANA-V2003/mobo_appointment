@@ -3,7 +3,7 @@ import 'package:mobo_appointment_project/features/appointments/models/attendee_m
 import 'package:mobo_appointment_project/features/appointments/models/card_models/booking_type_count_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/card_models/peak_hours_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/event_model.dart';
-import 'package:mobo_appointment_project/features/appointments/models/resource_model.dart';
+import 'package:mobo_appointment_project/features/appointments/models/appointment_resource_model.dart';
 import 'package:odoo_rpc/odoo_rpc.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -246,7 +246,7 @@ class AppointmentService {
     }).toList();
   }
 
-  Future<List<ResourceModel>> fetchResources(OdooClient client) async {
+  Future<List<AppointmentResourceModel>> fetchResources(OdooClient client) async {
     final result = await client.callKw({
       'model': 'appointment.resource',
       'method': 'search_read',
@@ -272,7 +272,7 @@ class AppointmentService {
     }
 
     return result.map((record) {
-      return ResourceModel.fromJson(Map<String, dynamic>.from(record as Map));
+      return AppointmentResourceModel.fromJson(Map<String, dynamic>.from(record as Map));
     }).toList();
   }
 

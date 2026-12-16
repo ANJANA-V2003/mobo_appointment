@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
 import 'package:mobo_appointment_project/core/theme/app_theme.dart';
+import 'package:mobo_appointment_project/features/appointments/create_booking/screen/new_booking_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/models/card_models/booking_type_count_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/card_models/no_show_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/card_models/staff_calendar/staff_calendar_service.dart';
@@ -295,6 +296,7 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
       userId: userId,
     );
   }
+
   Future<void> _refreshAllData() async {
     if (!mounted) return;
     await Future.wait([
@@ -327,7 +329,7 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
     final avatarBase64 = profile?.avatarBase64;
     return RefreshIndicator(
       color: AppTheme.primaryColor,
-      onRefresh:_refreshAllData,
+      onRefresh: _refreshAllData,
       child: Scaffold(
         appBar: AppBar(
           title: Text(
@@ -339,7 +341,8 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
               child: Padding(
                 padding: const EdgeInsets.only(right: 16),
                 child: CircleAvatar(
-                  backgroundImage: avatarBase64 != null && avatarBase64.isNotEmpty
+                  backgroundImage:
+                      avatarBase64 != null && avatarBase64.isNotEmpty
                       ? MemoryImage(base64Decode(avatarBase64))
                       : null,
                   child: avatarBase64 == null || avatarBase64.isEmpty
@@ -429,7 +432,8 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
                                       //   );
                                       // }
                                       return UtilizationCard(
-                                        utilizationRate: provider.utilizationRate,
+                                        utilizationRate:
+                                            provider.utilizationRate,
                                       );
                                     },
                               ),
@@ -442,7 +446,10 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
                             child: GestureDetector(
                               onTap: () {},
                               child: Padding(
-                                padding: const EdgeInsets.only(top: 8, bottom: 8),
+                                padding: const EdgeInsets.only(
+                                  top: 8,
+                                  bottom: 8,
+                                ),
                                 child: NoShowCard(noShowRate: _noShowRate),
                               ),
                             ),
@@ -458,7 +465,9 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
                           const SizedBox(width: 12),
                           Padding(
                             padding: const EdgeInsets.only(top: 8, bottom: 8),
-                            child: BookingByTypeCard(bookingTypes: _bookingTypes),
+                            child: BookingByTypeCard(
+                              bookingTypes: _bookingTypes,
+                            ),
                           ),
                           const SizedBox(width: 15),
                         ],
@@ -486,7 +495,7 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
                       title: 'Customers',
                       subTitle: subtitle,
                       icon: HugeIcons.strokeRoundedUserMultiple03,
-                      onTap: () {},
+                      onTap: (){},
                     );
                   },
                 ),
@@ -508,7 +517,7 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
                       title: 'Appointment types',
                       subTitle: subtitle,
                       icon: HugeIcons.strokeRoundedCalendarFold,
-                      onTap: () {},
+                      onTap: () => context.pushNamed(AppRoutes.appointmentType),
                     );
                   },
                 ),
@@ -577,8 +586,10 @@ class _ManagerDashboardState extends State<ManagerDashboard> {
         floatingActionButton: // use speed dial flutter
         AppointmentSpeedDial(
           onCreateAppointment: () {
-            // Open your Create Appointment screen
-            // context.pushNamed('createAppointment');
+            showDialog(
+              context: context,
+              builder: (context) => const NewBookingScreen(),
+            );
           },
 
           onCreateCustomer: () {

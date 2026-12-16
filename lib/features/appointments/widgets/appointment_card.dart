@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:mobo_appointment_project/core/theme/app_theme.dart';
+import 'package:share_plus/share_plus.dart';
 
 class AppointmentCard extends StatelessWidget {
   final String clientName;
@@ -13,6 +14,7 @@ class AppointmentCard extends StatelessWidget {
   final Color? serviceIconColor;
   final VoidCallback? onTap;
   final bool isLoading;
+  final String? meetingLink;
 
   const AppointmentCard({
     super.key,
@@ -26,9 +28,31 @@ class AppointmentCard extends StatelessWidget {
     this.clientEmail,
     this.clientPhone,
     this.status,
+    this.meetingLink,
   });
 
   static const Color primaryColor = Color(0xFFC03355);
+
+  Future<void> _shareAppointment() async {
+    final details = StringBuffer();
+
+    details.writeln('Appointment Details');
+    details.writeln('Client: $clientName');
+    details.writeln('Service: $serviceName');
+    details.writeln('Time: $appointmentTime');
+
+    if (status != null && status!.isNotEmpty) {
+      details.writeln('Status: $status');
+    }
+
+    if (meetingLink != null && meetingLink!.isNotEmpty) {
+      details.writeln('Meeting Link: $meetingLink');
+    }
+
+    await SharePlus.instance.share(
+      ShareParams(text: details.toString(), subject: 'Appointment Details'),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -177,6 +201,64 @@ class AppointmentCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (meetingLink != null && meetingLink!.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const HugeIcon(
+                        icon: HugeIcons.strokeRoundedVideo01,
+                        color: Color(0xFFC1C1C5),
+                        size: 20,
+                        strokeWidth: 2,
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        height: 30,
+                        width: 280,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade200,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Expanded(
+                            child:
+                                (meetingLink == null ||
+                                    meetingLink!.isEmpty ||
+                                    meetingLink == 'false')
+                                ? const Text(
+                                    'No meeting link',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.grey,
+                                    ),
+                                  )
+                                : SelectableText(
+                                    meetingLink!,
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 6),
+                      Expanded(
+                        child: IconButton(
+                          onPressed: isLoading ? null : _shareAppointment,
+                          icon: const HugeIcon(
+                            icon: HugeIcons.strokeRoundedShare08,
+                            color: AppTheme.primaryColor,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  // const SizedBox(height: 10),
+                ],
               ],
             ),
           ),

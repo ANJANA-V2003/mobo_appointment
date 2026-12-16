@@ -4,6 +4,9 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:hugeicons/styles/stroke_rounded.dart';
 
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
+import 'package:mobo_appointment_project/features/appointment_type/screens/appointment_types_screen.dart';
+import 'package:mobo_appointment_project/features/appointments/create_booking/screen/new_booking_screen.dart';
+import 'package:mobo_appointment_project/features/appointments/models/appointment_resource_model.dart';
 import 'package:mobo_appointment_project/features/appointments/screens/appointment_chatter_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/screens/appointment_details_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/screens/appointment_reschedule_screen.dart';
@@ -13,7 +16,6 @@ import 'package:mobo_appointment_project/features/appointments/widgets/views/app
 import 'package:mobo_appointment_project/features/dashboard/dashboard_screen.dart';
 import 'package:mobo_appointment_project/features/dashboard/dashboard_tab_screen.dart';
 import 'package:mobo_appointment_project/features/dashboard/manager/manager_dashboard.dart';
-import 'package:mobo_appointment_project/features/dashboard/staff/new_booking_screen.dart';
 import 'package:mobo_appointment_project/features/dashboard/staff/search_customer_screen.dart';
 import 'package:mobo_appointment_project/features/dashboard/staff/staff_dashboard.dart';
 
@@ -22,6 +24,10 @@ import 'package:mobo_appointment_project/features/login/screens/login_screen_cre
 import 'package:mobo_appointment_project/features/login/screens/login_screen_server_page.dart';
 import 'package:mobo_appointment_project/features/profile/screens/profile_details_screen.dart';
 import 'package:mobo_appointment_project/features/profile/screens/profile_screen.dart';
+import 'package:mobo_appointment_project/features/resources/models/resource_booking_model.dart';
+import 'package:mobo_appointment_project/features/resources/models/resource_model.dart';
+import 'package:mobo_appointment_project/features/resources/screens/resource_availability_screen.dart';
+import 'package:mobo_appointment_project/features/resources/screens/resource_details_screen.dart';
 import 'package:mobo_appointment_project/features/settings/screens/settings_screen.dart';
 import 'package:mobo_appointment_project/features/splash/splash_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_booking_model.dart';
@@ -33,8 +39,8 @@ final List<BottomNavigationBarItem> managerItems = [
     label: 'Dashboard',
   ),
   const BottomNavigationBarItem(
-    icon: HugeIcon(icon: HugeIconsStrokeRounded.contact01),
-    label: 'Customers',
+    icon: HugeIcon(icon: HugeIcons.strokeRoundedMeetingRoom),
+    label: 'Resources',
   ),
   const BottomNavigationBarItem(
     icon: HugeIcon(icon: HugeIconsStrokeRounded.calendarDays),
@@ -176,8 +182,7 @@ final GoRouter appRouter = GoRouter(
 
         return AppointmentDetailsScreen(
           booking: extra['booking'] as AppointmentBookingModel,
-          onStatusUpdated:
-          extra['onStatusUpdated'] as Future<void> Function()?,
+          onStatusUpdated: extra['onStatusUpdated'] as Future<void> Function()?,
         );
       },
     ),
@@ -198,6 +203,27 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => AppointmentRescheduleScreen(
         booking: state.extra as AppointmentBookingModel,
       ),
+    ),
+
+    GoRoute(
+      path: '/appointment-types',
+      name: AppRoutes.appointmentType,
+      builder: (context, state) => const AppointmentTypesScreen(),
+    ),
+
+    // GoRoute(
+    //   path: '/appointment-resources',
+    //   name: AppRoutes.appointmentResource,
+    //   builder: (context, state) => const ResourceAvailabilityScreen(),
+    // ),
+
+    GoRoute(
+      path: '/resource-details',
+      name: AppRoutes.resourceDetails,
+      builder: (context, state) {
+        final resource = state.extra as ResourceModel;
+        return ResourceDetailScreen(resource: resource);
+      },
     ),
 
     StatefulShellRoute.indexedStack(
@@ -224,9 +250,10 @@ final GoRouter appRouter = GoRouter(
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: '/manager/customers',
+              path: '/manager/resources',
+              name: AppRoutes.appointmentResource,
               builder: (context, state) =>
-                  const DashboardTabScreen(title: 'Customers'),
+                 ResourceAvailabilityScreen()
             ),
           ],
         ),

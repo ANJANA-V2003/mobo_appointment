@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
+import 'package:mobo_appointment_project/core/theme/app_theme.dart';
+import 'package:mobo_appointment_project/features/appointments/create_booking/screen/new_booking_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_booking_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_filter_model.dart';
 import 'package:mobo_appointment_project/features/appointments/providers/appointment_booking_provider.dart';
@@ -301,11 +303,11 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
 
       _groupCounts[groupName] = int.tryParse(group[1].toString()) ?? 0;
 
-      debugPrint(
-        'Group: $groupName | '
-        'Odoo Count: ${group[1]} | '
-        'Matched Cards: ${matchingBookings.length}',
-      );
+      // debugPrint(
+      //   'Group: $groupName | '
+      //   'Odoo Count: ${group[1]} | '
+      //   'Matched Cards: ${matchingBookings.length}',
+      // );
     }
 
     return grouped;
@@ -766,7 +768,8 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                           _calendarDayBookingCount = count;
                           _currentDisplayPage = 0;
                         });
-                      }, currentMonth: _calendarMonth ?? DateTime.now(),
+                      },
+                      currentMonth: _calendarMonth ?? DateTime.now(),
                     ),
                   ),
             if (bookingProvider.isLoadingMore)
@@ -780,6 +783,27 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                 ),
               ),
           ],
+        ),
+        floatingActionButton: FloatingActionButton(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          backgroundColor: AppTheme.primaryColor,
+          child: HugeIcon(
+            icon: HugeIcons.strokeRoundedAdd01,
+            color: Colors.white,
+            strokeWidth: 2,
+          ),
+          onPressed: () async {
+            final result = await showDialog<bool>(
+              context: context,
+              builder: (context) => const NewBookingScreen(),
+            );
+
+            if (result == true && mounted) {
+              _loadBookings();
+            }
+          },
         ),
       ),
     );
