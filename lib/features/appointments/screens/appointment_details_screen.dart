@@ -5,6 +5,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
 import 'package:mobo_appointment_project/core/theme/app_theme.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_booking_model.dart';
+import 'package:mobo_appointment_project/features/appointments/providers/appointment_booking_provider.dart';
 import 'package:mobo_appointment_project/features/appointments/reschedule_appointment/services/appointment_reschedule_service.dart';
 import 'package:mobo_appointment_project/features/appointments/widgets/actions_drop_down_widget.dart';
 import 'package:mobo_appointment_project/features/login/provider/auth_provider.dart';
@@ -13,7 +14,11 @@ import 'package:odoo_rpc/odoo_rpc.dart';
 import 'package:provider/provider.dart';
 
 class AppointmentDetailsScreen extends StatefulWidget {
-  const AppointmentDetailsScreen({super.key, required this.booking, this.onStatusUpdated});
+  const AppointmentDetailsScreen({
+    super.key,
+    required this.booking,
+    this.onStatusUpdated,
+  });
   final AppointmentBookingModel booking;
   final Future<void> Function()? onStatusUpdated;
   @override
@@ -60,7 +65,6 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
     return widget.booking.id;
   }
 
-
   late AppointmentBookingModel currentBooking;
 
   @override
@@ -70,35 +74,36 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
   }
 
   Future<void> _refreshBookingDetails() async {
-    final client = context.read<AuthProvider>().client;
+    final authProvider = context.read<AuthProvider>();
+    final appointmentProvider = context.read<AppointmentBookingProvider>();
 
+    final client = authProvider.client;
     if (client == null) return;
 
     try {
-      final eventId = _getCalendarEventId();
+      final eventId = currentBooking.calendarEventId;
+      final appointmentDate = currentBooking.startDateTime;
 
-      final result = await client.callKw({
-        'model': 'calendar.event',
-        'method': 'search_read',
-        'args': [
-          [
-            ['id', '=', eventId],
-          ],
-        ],
-        'kwargs': {
-          'fields': ['appointment_status'],
-        },
-      });
+      if (appointmentDate == null) return;
+      await appointmentProvider.fetchBookings(
+        client: client,
+        startDate: DateTime(appointmentDate.year, appointmentDate.month, 1),
+        endDate: DateTime(appointmentDate.year, appointmentDate.month + 1, 1),
+        staffId: authProvider.userId,
+        isManager: true, // temporary ...
+        fetchAll: true,
+      );
 
       if (!mounted) return;
 
-      if (result is List && result.isNotEmpty) {
-        final updatedStatus = result.first['appointment_status']?.toString();
-        if (updatedStatus != null) {
-          setState(() {
-            currentBooking = currentBooking.copyWith(status: updatedStatus);
-          });
-        }
+      final updatedBooking = appointmentProvider.bookings.where(
+        (booking) => booking.calendarEventId == eventId,
+      );
+
+      if (updatedBooking.isNotEmpty) {
+        setState(() {
+          currentBooking = updatedBooking.first;
+        });
       }
     } catch (e) {
       debugPrint('Failed to refresh booking details: $e');
@@ -112,7 +117,6 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
     final OdooClient? client = authProvider.client;
 
     if (client == null) {
-
       CustomSnackbar.showServerUnreachable(context);
       return;
     }
@@ -292,15 +296,34 @@ class _AppointmentDetailsScreenState extends State<AppointmentDetailsScreen> {
 
               context.pushNamed(AppRoutes.message, extra: eventId);
             },
-            icon: HugeIcon(size: 24,
+            icon: HugeIcon(
+              size: 24,
               icon: HugeIcons.strokeRoundedMessageMultiple01,
+              color: Colors.grey.shade500,
+            ),
+          ),
+
+          // Edit button
+          IconButton(
+            onPressed: () async {
+              final updated = await context.pushNamed<bool>(
+                AppRoutes.editDetails,
+                extra: currentBooking,
+              );
+
+              if (updated == true && mounted) {
+                await _refreshBookingDetails();
+              }
+            },
+            icon: HugeIcon(
+              icon: HugeIcons.strokeRoundedPencilEdit02,
               color: Colors.grey.shade500,
             ),
           ),
 
           // Actions dropdown
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 10),
             child: ActionsDropdown(
               isCheckInDisabled: isUpdatingStatus || isCheckInDone,
 

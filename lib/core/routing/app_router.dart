@@ -6,6 +6,7 @@ import 'package:hugeicons/styles/stroke_rounded.dart';
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
 import 'package:mobo_appointment_project/features/appointment_type/screens/appointment_types_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/create_booking/screen/new_booking_screen.dart';
+import 'package:mobo_appointment_project/features/appointments/edit_appointment/screens/edit_appointment_details_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_resource_model.dart';
 import 'package:mobo_appointment_project/features/appointments/screens/appointment_chatter_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/screens/appointment_details_screen.dart';
@@ -24,6 +25,8 @@ import 'package:mobo_appointment_project/features/login/screens/login_screen_cre
 import 'package:mobo_appointment_project/features/login/screens/login_screen_server_page.dart';
 import 'package:mobo_appointment_project/features/profile/screens/profile_details_screen.dart';
 import 'package:mobo_appointment_project/features/profile/screens/profile_screen.dart';
+import 'package:mobo_appointment_project/features/reporting%20/screens/report_details_screen.dart';
+import 'package:mobo_appointment_project/features/reporting%20/screens/reporting_screen.dart';
 import 'package:mobo_appointment_project/features/resources/models/resource_booking_model.dart';
 import 'package:mobo_appointment_project/features/resources/models/resource_model.dart';
 import 'package:mobo_appointment_project/features/resources/screens/resource_availability_screen.dart';
@@ -47,8 +50,8 @@ final List<BottomNavigationBarItem> managerItems = [
     label: 'Appointments',
   ),
   const BottomNavigationBarItem(
-    icon: HugeIcon(icon: HugeIconsStrokeRounded.userGroup02),
-    label: 'Staff',
+    icon: HugeIcon(icon:HugeIcons.strokeRoundedAnalytics01),
+    label: 'Reports',
   ),
   // const BottomNavigationBarItem(
   //   icon: HugeIcon(icon: HugeIconsStrokeRounded.user02),
@@ -186,6 +189,30 @@ final GoRouter appRouter = GoRouter(
         );
       },
     ),
+    GoRoute(
+      path: '/edit-details',
+      name: AppRoutes.editDetails,
+      builder: (context, state) {
+        final booking = state.extra as AppointmentBookingModel;
+
+        return EditAppointmentDetailsScreen(
+          booking: booking,
+        );
+      },
+    ),
+
+    GoRoute(
+      path: '/report-details',
+      name: AppRoutes.reportDetails,
+      builder: (context, state) {
+        final bookings = state.extra as List<AppointmentBookingModel>;
+
+        return ReportDetailsScreen(
+          title: 'Report Details',
+          bookings: bookings,
+        );
+      },
+    ),
 
     GoRoute(
       path: '/messages',
@@ -216,7 +243,6 @@ final GoRouter appRouter = GoRouter(
     //   name: AppRoutes.appointmentResource,
     //   builder: (context, state) => const ResourceAvailabilityScreen(),
     // ),
-
     GoRoute(
       path: '/resource-details',
       name: AppRoutes.resourceDetails,
@@ -252,8 +278,7 @@ final GoRouter appRouter = GoRouter(
             GoRoute(
               path: '/manager/resources',
               name: AppRoutes.appointmentResource,
-              builder: (context, state) =>
-                 ResourceAvailabilityScreen()
+              builder: (context, state) => ResourceAvailabilityScreen(),
             ),
           ],
         ),
@@ -270,9 +295,10 @@ final GoRouter appRouter = GoRouter(
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: '/manager/staff',
+              path: '/manager/report',
+              name: AppRoutes.appointmentReport,
               builder: (context, state) =>
-                  const DashboardTabScreen(title: 'Staff'),
+                 ReportingScreen(),
             ),
           ],
         ),

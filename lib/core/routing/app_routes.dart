@@ -18,4 +18,8 @@ class AppRoutes {
   static const String appointmentType = "appointmentType";
   static const String appointmentResource = "appointmentResource";
   static const String resourceDetails = "resourceDetails";
+  static const String edit = "resourceDetails";
+  static const String editDetails = "editDetails";
+  static const String appointmentReport = "appointmentReport";
+  static const String reportDetails = "reportDetails";
 }

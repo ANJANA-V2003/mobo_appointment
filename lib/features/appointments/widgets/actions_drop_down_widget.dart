@@ -30,28 +30,30 @@ class _ActionsDropdownState extends State<ActionsDropdown> {
 
   Widget _buildActionItem({
     required String title,
-    // required IconData icon,
+    IconData? icon, // add icons when needed
     required VoidCallback onTap,
     bool isDisabled = false,
     Color color = Colors.black87,
   }) {
     return InkWell(
-      onTap: isDisabled?null:() {
-        overlayController.hide();
-        onTap();
-      },
+      onTap: isDisabled
+          ? null
+          : () {
+              overlayController.hide();
+              onTap();
+            },
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         child: Row(
           children: [
-            // Icon(icon, size: 18, color: color),
-            // const SizedBox(width: 12),
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 12),
             Text(
               title,
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color:isDisabled?Colors.grey.shade400: color,
+                color: isDisabled ? Colors.grey.shade400 : color,
               ),
             ),
           ],
@@ -88,22 +90,24 @@ class _ActionsDropdownState extends State<ActionsDropdown> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-
                       _buildActionItem(
                         title: 'Check In',
                         onTap: widget.onCheckIn,
                         isDisabled: widget.isCheckInDisabled,
+                        icon: null,
                       ),
 
                       _buildActionItem(
                         title: 'No Show',
                         onTap: widget.onNoShow,
                         isDisabled: widget.isNoShowDisabled,
+                        icon: null,
                       ),
                       _buildActionItem(
                         title: 'Cancel',
                         color: Colors.red,
                         onTap: widget.onCancel,
+                        icon: null,
                       ),
                     ],
                   ),

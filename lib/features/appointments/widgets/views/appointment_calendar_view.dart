@@ -478,6 +478,8 @@ class _AppointmentCalendarViewState extends State<AppointmentCalendarView> {
               formatTime: widget.formatTime,
               onBookingTap: widget.onBookingTap,
               shrinkWrap: true,
+              onBookingLongPress: (int p1) {},
+              onBookingSelectionToggle: (int p1) {},
             ),
         ],
       ),

@@ -12,6 +12,7 @@ import 'package:mobo_appointment_project/features/login/provider/auth_provider.d
 import 'package:mobo_appointment_project/features/login/server/provider/server_provider.dart';
 import 'package:mobo_appointment_project/core/routing/app_router.dart';
 import 'package:mobo_appointment_project/features/profile/providers/profile_provider.dart';
+import 'package:mobo_appointment_project/features/reporting%20/providers/reporting_provider.dart';
 import 'package:mobo_appointment_project/features/resources/providers/resource_provider.dart';
 import 'package:mobo_appointment_project/features/settings/providers/currency_provider.dart';
 import 'package:mobo_appointment_project/features/settings/providers/language_provider.dart';
@@ -39,6 +40,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => AppointmentRescheduleProvider()),
         ChangeNotifierProvider(create: (_) => AppointmentTypeProvider()),
         ChangeNotifierProvider(create: (_) => ResourceProvider()),
+        ChangeNotifierProvider(create: (_) => ReportingProvider()),
       ],
       child: const MyApp(),
     ),

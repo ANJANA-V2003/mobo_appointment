@@ -479,6 +479,14 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
               surface: Colors.white, // Dialog background color
               onSurface: Colors.black, // Calendar numbers & header text color
             ),
+            datePickerTheme: DatePickerThemeData(
+              dividerColor: AppTheme.primaryColor,
+              headerBackgroundColor: AppTheme.primaryColor, // Header background
+              headerForegroundColor: Colors
+                  .white, // "Select Start Date", "Tue, Dec 1", and pencil icon
+              surfaceTintColor: Colors
+                  .transparent, // Keeps the bottom calendar area pure white
+            ),
             textButtonTheme: TextButtonThemeData(
               style: TextButton.styleFrom(
                 foregroundColor:
@@ -777,7 +785,6 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
       _isCreatingBooking = true;
     });
 
-
     final authProvider = context.read<AuthProvider>();
     final bookingProvider = context.read<AppointmentBookingProvider>();
 
@@ -932,8 +939,8 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
     // Set today's date by default.
     final today = DateTime.now();
 
-    final start = widget.initialStart ??
-        DateTime(today.year, today.month, today.day);
+    final start =
+        widget.initialStart ?? DateTime(today.year, today.month, today.day);
 
     final end = widget.initialEnd;
 

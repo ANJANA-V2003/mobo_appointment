@@ -17,6 +17,12 @@ class AppointmentListView extends StatelessWidget {
   final Function(AppointmentBookingModel) onBookingTap;
   final bool shrinkWrap;
 
+  // for the selection implementation
+  final bool isSelectionMode;
+  final Set<int> selectedBookingIds;
+  final Function(int) onBookingLongPress;
+  final Function(int) onBookingSelectionToggle;
+
   const AppointmentListView({
     super.key,
     required this.bookings,
@@ -29,10 +35,89 @@ class AppointmentListView extends StatelessWidget {
     required this.formatTime,
     required this.onBookingTap,
     this.shrinkWrap = false,
+    this.isSelectionMode = false,
+    this.selectedBookingIds = const {},
+    required this.onBookingLongPress,
+    required this.onBookingSelectionToggle,
   });
 
   @override
   Widget build(BuildContext context) {
+// for the selectable items.
+
+    Widget buildAppointmentItem(AppointmentBookingModel booking) {
+      final isSelected = selectedBookingIds.contains(booking.id);
+
+      return GestureDetector(
+        onLongPress: () => onBookingLongPress(booking.id),
+        child: AppointmentCard(
+          clientName: booking.customerName,
+          clientEmail: booking.customerEmail,
+          clientPhone: booking.customerPhone,
+          appointmentTime:
+          '${formatTime(booking.startDateTime)} - '
+              '${formatTime(booking.endDateTime)}',
+          serviceName: booking.appointmentTypeName,
+          status: booking.displayStatus,
+          meetingLink: booking.videoLink,
+
+          // Selection properties
+          isSelectionMode: isSelectionMode,
+          isSelected: isSelected,
+          onSelectionToggle: () {
+            onBookingSelectionToggle(booking.id);
+          },
+
+          // Normal appointment navigation
+          onTap: () => onBookingTap(booking),
+        ),
+      );
+    }
+
+//     Widget buildAppointmentItem(AppointmentBookingModel booking) {
+//       final isSelected = selectedBookingIds.contains(booking.id);
+//
+//       return GestureDetector(
+//         onLongPress: () => onBookingLongPress(booking.id),
+//         child: Row(
+//           crossAxisAlignment: CrossAxisAlignment.center,
+//           children: [
+//             Expanded(
+//               child: AppointmentCard(
+//                 onTap: () {
+//                   if (isSelectionMode) {
+//                     onBookingSelectionToggle(booking.id);
+//                   } else {
+//                     onBookingTap(booking);
+//                   }
+//                 },
+//                 clientName: booking.customerName,
+//                 clientEmail: booking.customerEmail,
+//                 clientPhone: booking.customerPhone,
+//                 appointmentTime:
+//                 '${formatTime(booking.startDateTime)} - '
+//                     '${formatTime(booking.endDateTime)}',
+//                 serviceName: booking.appointmentTypeName,
+//                 status: booking.displayStatus,
+//                 meetingLink: booking.videoLink,
+//               ),
+//             ),
+//
+//             if (isSelectionMode)
+//             Padding(
+//               padding: const EdgeInsets.all(4.0),
+//               child: Checkbox(
+//                 value: isSelected,
+//                 onChanged: (_) => onBookingSelectionToggle(booking.id),
+//                 visualDensity: VisualDensity.compact,
+//                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+//               ),
+//             ),
+//           ],
+//         ),
+//       );
+//     }
+
     if (bookings.isEmpty) {
       return SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -87,18 +172,19 @@ class AppointmentListView extends StatelessWidget {
             : AlwaysScrollableScrollPhysics(),
         child: Column(
           children: bookings.map((booking) {
-            return AppointmentCard(
-              onTap: () => onBookingTap(booking),
-              clientName: booking.customerName,
-              clientEmail: booking.customerEmail,
-              clientPhone: booking.customerPhone,
-              appointmentTime:
-                  '${formatTime(booking.startDateTime)} - '
-                  '${formatTime(booking.endDateTime)}',
-              serviceName: booking.appointmentTypeName,
-              status: booking.displayStatus,
-              meetingLink: booking.videoLink,
-            );
+            return buildAppointmentItem(booking);
+            //   AppointmentCard(
+            //   onTap: () => onBookingTap(booking),
+            //   clientName: booking.customerName,
+            //   clientEmail: booking.customerEmail,
+            //   clientPhone: booking.customerPhone,
+            //   appointmentTime:
+            //       '${formatTime(booking.startDateTime)} - '
+            //       '${formatTime(booking.endDateTime)}',
+            //   serviceName: booking.appointmentTypeName,
+            //   status: booking.displayStatus,
+            //   meetingLink: booking.videoLink,
+            // );
           }).toList(),
         ),
       );
@@ -134,18 +220,19 @@ class AppointmentListView extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 ...groupItems.map(
-                  (booking) => AppointmentCard(
-                    onTap: () => onBookingTap(booking),
-                    clientName: booking.customerName,
-                    clientEmail: booking.customerEmail,
-                    clientPhone: booking.customerPhone,
-                    appointmentTime:
-                        '${formatTime(booking.startDateTime)} - '
-                        '${formatTime(booking.endDateTime)}',
-                    serviceName: booking.appointmentTypeName,
-                    status: booking.displayStatus,
-                    meetingLink: booking.videoLink,
-                  ),
+                  (booking) => buildAppointmentItem(booking)
+                  //     AppointmentCard(
+                  //   onTap: () => onBookingTap(booking),
+                  //   clientName: booking.customerName,
+                  //   clientEmail: booking.customerEmail,
+                  //   clientPhone: booking.customerPhone,
+                  //   appointmentTime:
+                  //       '${formatTime(booking.startDateTime)} - '
+                  //       '${formatTime(booking.endDateTime)}',
+                  //   serviceName: booking.appointmentTypeName,
+                  //   status: booking.displayStatus,
+                  //   meetingLink: booking.videoLink,
+                  // ),
                 ),
                 const SizedBox(height: 15),
               ],

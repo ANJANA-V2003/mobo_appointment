@@ -830,30 +830,132 @@ class AppointmentBookingService {
     return result is int ? result : 0;
   }
 
-  // temporary
 
-  Future<void> debugBookingLineFields({
+  Future<void> updateAppointment({
     required OdooClient client,
+    required int eventId,
+    required List<int> bookingLineIds,
+    required List<int> attendeePartnerIds,
+    required int appointmentTypeId,
+    required int staffId,
+    required String status,
+    required DateTime start,
+    required DateTime end,
+    required String meetingLink,
+    required String notes,
   }) async {
-    final result = await client.callKw({
-      'model': 'appointment.booking.line',
-      'method': 'fields_get',
-      'args': [],
+    if (end.isBefore(start) || end.isAtSameMomentAs(start)) {
+      throw Exception('End time must be after start time.');
+    }
+
+    // Read existing participants so we preserve other attendees.
+    final eventResult = await client.callKw({
+      'model': 'calendar.event',
+      'method': 'read',
+      'args': [
+        [eventId],
+      ],
       'kwargs': {
-        'attributes': [
-          'string',
-          'type',
-          'required',
-          'readonly',
-          'relation',
-        ],
+        'fields': ['id', 'partner_ids'],
       },
     });
 
-    if (result is Map) {
-      result.forEach((name, details) {
-        debugPrint('$name: $details');
+    if (eventResult is! List || eventResult.isEmpty) {
+      throw Exception('Appointment event was not found.');
+    }
+
+    // final event = Map<String, dynamic>.from(eventResult.first as Map);
+
+    // final existingPartnerIds = List<int>.from(
+    //   event['partner_ids'] ?? [],
+    // );
+
+    // Replace the old customer while preserving other participants.
+    // final updatedPartnerIds = existingPartnerIds
+    //     .where((id) => id != oldCustomerId)
+    //     .toSet()
+    //     .toList();
+
+    // if (!updatedPartnerIds.contains(customerId)) {
+    //   updatedPartnerIds.add(customerId);
+    // }
+
+    String toOdooDateTime(DateTime dateTime) {
+      return dateTime.toUtc().toString().substring(0, 19);
+    }
+
+    // 1. Update the existing calendar event.
+    final eventUpdated = await client.callKw({
+      'model': 'calendar.event',
+      'method': 'write',
+      'args': [
+        [eventId],
+        {
+          'partner_ids': [
+            [6, 0, attendeePartnerIds],
+          ],
+          'appointment_type_id': appointmentTypeId,
+          'user_id': staffId,
+          'appointment_status': status,
+          'start': toOdooDateTime(start),
+          'stop': toOdooDateTime(end),
+          'videocall_location': meetingLink.trim(),
+          'notes': notes.trim(),
+        },
+      ],
+      'kwargs': {},
+    });
+
+    if (eventUpdated != true) {
+      throw Exception('Could not update the calendar event.');
+    }
+
+    // 2. Update related appointment booking lines.
+    if (bookingLineIds.isNotEmpty) {
+      final linesUpdated = await client.callKw({
+        'model': 'appointment.booking.line',
+        'method': 'write',
+        'args': [
+          bookingLineIds,
+          {
+            'appointment_user_id': staffId,
+            'appointment_type_id': appointmentTypeId,
+          },
+        ],
+        'kwargs': {},
       });
+
+      if (linesUpdated != true) {
+        throw Exception('Could not update the appointment booking lines.');
+      }
     }
   }
+
+
+// // temporary
+  //
+  // Future<void> debugBookingLineFields({
+  //   required OdooClient client,
+  // }) async {
+  //   final result = await client.callKw({
+  //     'model': 'appointment.booking.line',
+  //     'method': 'fields_get',
+  //     'args': [],
+  //     'kwargs': {
+  //       'attributes': [
+  //         'string',
+  //         'type',
+  //         'required',
+  //         'readonly',
+  //         'relation',
+  //       ],
+  //     },
+  //   });
+  //
+  //   if (result is Map) {
+  //     result.forEach((name, details) {
+  //       debugPrint('$name: $details');
+  //     });
+  //   }
+  // }
 }

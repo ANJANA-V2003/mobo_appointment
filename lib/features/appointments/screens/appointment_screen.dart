@@ -8,6 +8,7 @@ import 'package:mobo_appointment_project/features/appointments/create_booking/sc
 import 'package:mobo_appointment_project/features/appointments/models/appointment_booking_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_filter_model.dart';
 import 'package:mobo_appointment_project/features/appointments/providers/appointment_booking_provider.dart';
+import 'package:mobo_appointment_project/features/appointments/widgets/appointment_card.dart';
 import 'package:mobo_appointment_project/features/appointments/widgets/appointment_filter_sheet.dart';
 import 'package:mobo_appointment_project/features/appointments/widgets/appointment_search_bar.dart';
 import 'package:mobo_appointment_project/features/appointments/widgets/appointment_view_toggle.dart';
@@ -15,6 +16,8 @@ import 'package:mobo_appointment_project/features/appointments/widgets/server_er
 import 'package:mobo_appointment_project/features/appointments/widgets/views/appointment_calendar_view.dart';
 import 'package:mobo_appointment_project/features/appointments/widgets/views/appointment_list_view.dart';
 import 'package:mobo_appointment_project/features/login/provider/auth_provider.dart';
+import 'package:mobo_appointment_project/features/reporting%20/providers/reporting_provider.dart';
+import 'package:mobo_appointment_project/shared/widgets/snack_bar/custom_snack_bar.dart';
 import 'package:provider/provider.dart';
 
 class AppointmentScreen extends StatefulWidget {
@@ -37,6 +40,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
   bool isList = true;
 
   static const int _displayPageSize = 5;
+  bool _isReassigning = false;
 
   @override
   void initState() {
@@ -78,15 +82,6 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
         ? (_filters.endDate ?? startDate)
         : DateTime(monthToLoad.year, monthToLoad.month + 1, 0);
 
-    // final today = DateTime.now();
-    //
-    // final startDate = isList
-    //     ? (_filters.startDate ?? DateTime(today.year, today.month, today.day))
-    //     : DateTime(today.year, today.month, 1);
-    //
-    // final endDate = isList
-    //     ? (_filters.endDate ?? startDate)
-    //     : DateTime(today.year, today.month + 1, 0);
     String? groupByField;
 
     switch (_filters.groupBy) {
@@ -122,6 +117,59 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
       fetchAll: !isList,
     );
   }
+  // // temporary test for reporting
+  //   Future<void> testReporting() async {
+  //     final authProvider = context.read<AuthProvider>();
+  //     final client = authProvider.client;
+  //     final userId = authProvider.userId;
+  //
+  //     if (client == null || userId == null) return;
+  //     final reportingProvider = context.read<ReportingProvider>();
+  //
+  //     final today = DateTime.now();
+  //
+  //     await reportingProvider.loadReports(
+  //       client: client,
+  //       startDate: DateTime(today.year, today.month, 1),
+  //       endDate: DateTime(today.year, today.month + 1, 0),
+  //     );
+  //
+  //     debugPrint('===== REPORTING TEST =====');
+  //     debugPrint(
+  //       'Total bookings: ${reportingProvider.summary?.totalBookings}',
+  //     );
+  //     debugPrint(
+  //       'Total no-shows: ${reportingProvider.summary?.totalNoShows}',
+  //     );
+  //     debugPrint(
+  //       'Duration: ${reportingProvider.summary?.totalDurationHours} hours',
+  //     );
+  //
+  //     debugPrint('===== TYPE REPORTS =====');
+  //     for (final report in reportingProvider.typeReports) {
+  //       debugPrint(
+  //         '${report.groupName}: ${report.bookingCount} bookings',
+  //       );
+  //     }
+  //
+  //     debugPrint('===== STAFF REPORTS =====');
+  //     for (final report in reportingProvider.staffReports) {
+  //       debugPrint(
+  //         '${report.groupName}: ${report.bookingCount} bookings',
+  //       );
+  //     }
+  //
+  //     debugPrint('===== NO-SHOW TREND =====');
+  //
+  //     for (final report in reportingProvider.noShowTrend) {
+  //       debugPrint(
+  //         '${report.groupName}: '
+  //             '${report.noShowCount} no-shows / '
+  //             '${report.bookingCount} bookings',
+  //       );
+  //     }
+  //   }
+  //   //
 
   Future<void> _loadMoreBookings() async {
     final authProvider = context.read<AuthProvider>();
@@ -302,12 +350,6 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
       grouped[groupName] = matchingBookings;
 
       _groupCounts[groupName] = int.tryParse(group[1].toString()) ?? 0;
-
-      // debugPrint(
-      //   'Group: $groupName | '
-      //   'Odoo Count: ${group[1]} | '
-      //   'Matched Cards: ${matchingBookings.length}',
-      // );
     }
 
     return grouped;
@@ -365,7 +407,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
           ),
 
           onApply: (filters, staffFilter) {
-            debugPrint('Received filters: ${filters.statuses}');
+            // debugPrint('Received filters: ${filters.statuses}');
             setState(() {
               _filters = filters;
               _selectedStaffFilter = staffFilter;
@@ -463,6 +505,635 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     if (_selectedStaffFilter != 'mine') count++;
 
     return count;
+  }
+
+  Future<void> _confirmBulkCancel(AppointmentBookingProvider provider) async {
+    final selectedCount = provider.selectedCount;
+
+    if (selectedCount == 0) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          title: const Text('Cancel Appointments?'),
+          content: Text(
+            'Are you sure you want to cancel '
+            '$selectedCount selected appointments?',
+          ),
+          actions: [
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: AppTheme.primaryColor),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: const Text(
+                      'Keep',
+                      style: TextStyle(color: AppointmentCard.primaryColor),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 6),
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      backgroundColor: AppTheme.primaryColor,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final client = context.read<AuthProvider>().client;
+
+    if (client == null) return;
+
+    try {
+      final cancelledCount = await provider.bulkCancelBookings(client: client);
+
+      if (!mounted) return;
+
+      CustomSnackbar.showSuccess(
+        context,
+        '$cancelledCount appointments cancelled successfully.',
+      );
+
+      await _loadBookings();
+    } catch (e) {
+      if (!mounted) return;
+
+      CustomSnackbar.showError(context, 'Failed to cancel appointments: $e');
+    }
+  }
+
+  Future<void> _showBulkReassignDialog(
+    AppointmentBookingProvider provider,
+  ) async {
+    final selectedBookings = provider.bookings
+        .where((booking) => provider.selectedBookingIds.contains(booking.id))
+        .toList();
+
+    if (selectedBookings.isEmpty) return;
+
+    if (selectedBookings.any((booking) => booking.status == 'cancelled')) {
+      CustomSnackbar.showError(
+        context,
+        "Cancelled appointments cannot be reassigned.",
+      );
+      return;
+    }
+
+    final client = context.read<AuthProvider>().client;
+
+    if (client == null) {
+      CustomSnackbar.showError(context, "Odoo connection unavailable.");
+
+      return;
+    }
+
+    // Get all appointment types from the selection.
+    final appointmentTypeIds = selectedBookings
+        .map((booking) => booking.appointmentTypeId)
+        .whereType<int>()
+        .toSet();
+
+    if (appointmentTypeIds.isEmpty ||
+        appointmentTypeIds.length !=
+            selectedBookings.map((b) => b.appointmentTypeId).toSet().length) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Some appointments have no appointment type.'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      // Fetch staff for each appointment type.
+      Map<int, Map<String, dynamic>> commonStaff = {};
+
+      for (final typeId in appointmentTypeIds) {
+        await provider.fetchStaffUsersForAppointmentType(
+          client: client,
+          appointmentTypeId: typeId,
+        );
+
+        final currentStaff = {
+          for (final staff in provider.staffUsers) staff['id'] as int: staff,
+        };
+
+        if (commonStaff.isEmpty) {
+          commonStaff = currentStaff;
+        } else {
+          commonStaff.removeWhere(
+            (staffId, staff) => !currentStaff.containsKey(staffId),
+          );
+        }
+      }
+
+      if (!mounted) return;
+
+      if (commonStaff.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No common staff member is available for these appointments.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      final staffList = commonStaff.values.toList();
+
+      int? selectedStaffId;
+
+      final newStaffId = await showDialog<int>(
+        context: context,
+        builder: (dialogContext) {
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              final LayerLink staffLayerLink = LayerLink();
+              OverlayEntry? staffOverlayEntry;
+              final GlobalKey staffButtonKey = GlobalKey();
+
+              void showStaffDropdown() {
+                if (staffOverlayEntry != null) {
+                  staffOverlayEntry!.remove();
+                  staffOverlayEntry = null;
+                  return;
+                }
+
+                final RenderBox buttonBox =
+                    staffButtonKey.currentContext!.findRenderObject()
+                        as RenderBox;
+
+                final buttonPosition = buttonBox.localToGlobal(Offset.zero);
+                final buttonSize = buttonBox.size;
+
+                final screenHeight = MediaQuery.of(context).size.height;
+
+                final availableBelow =
+                    screenHeight - buttonPosition.dy - buttonSize.height - 20;
+
+                final availableAbove = buttonPosition.dy - 20;
+
+                final showBelow =
+                    availableBelow >= 180 || availableBelow >= availableAbove;
+
+                final dropdownHeight = showBelow
+                    ? availableBelow.clamp(100.0, 220.0)
+                    : availableAbove.clamp(100.0, 220.0);
+
+                staffOverlayEntry = OverlayEntry(
+                  builder: (overlayContext) {
+                    return Stack(
+                      children: [
+                        Positioned.fill(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.translucent,
+                            onTap: () {
+                              staffOverlayEntry?.remove();
+                              staffOverlayEntry = null;
+                            },
+                          ),
+                        ),
+                        Positioned(
+                          width: buttonSize.width,
+                          height: 78,
+                          child: CompositedTransformFollower(
+                            link: staffLayerLink,
+                            showWhenUnlinked: false,
+                            targetAnchor: showBelow
+                                ? Alignment.bottomLeft
+                                : Alignment.topLeft,
+                            followerAnchor: showBelow
+                                ? Alignment.topLeft
+                                : Alignment.bottomLeft,
+                            offset: Offset(0, showBelow ? 0 : -dropdownHeight),
+                            child: Material(
+                              color: Colors.white,
+                              elevation: 5,
+                              borderRadius: BorderRadius.circular(12),
+                              clipBehavior: Clip.antiAlias,
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxHeight: dropdownHeight,
+                                ),
+                                child: ListView.builder(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                  ),
+                                  shrinkWrap: true,
+                                  itemCount: staffList.length,
+                                  itemBuilder: (context, index) {
+                                    final staff = staffList[index];
+                                    final staffId = staff['id'] as int;
+                                    final staffName =
+                                        staff['name']?.toString() ?? '';
+
+                                    final isSelected =
+                                        selectedStaffId == staffId;
+
+                                    return InkWell(
+                                      onTap: () {
+                                        setDialogState(() {
+                                          selectedStaffId = staffId;
+                                        });
+
+                                        staffOverlayEntry?.remove();
+                                        staffOverlayEntry = null;
+                                      },
+                                      child: Container(
+                                        height: 45,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                staffName,
+                                                style: const TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w500,
+                                                  color: Colors.black87,
+                                                ),
+                                              ),
+                                            ),
+                                            if (isSelected)
+                                              const Icon(
+                                                Icons.check,
+                                                color: AppTheme.primaryColor,
+                                                size: 18,
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                );
+
+                Overlay.of(context).insert(staffOverlayEntry!);
+              }
+
+              return AlertDialog(
+                backgroundColor: Colors.white,
+                surfaceTintColor: Colors.white,
+                elevation: 8,
+                insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                titlePadding: const EdgeInsets.fromLTRB(24, 18, 16, 0),
+                contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                title: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Reassign Appointments',
+                        style: TextStyle(
+                          fontSize: 18,
+                          color: AppTheme.primaryColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      constraints: const BoxConstraints(
+                        minWidth: 30,
+                        minHeight: 30,
+                      ),
+                      padding: EdgeInsets.zero,
+                      icon: HugeIcon(
+                        icon: HugeIcons.strokeRoundedCancel01,
+                        size: 18,
+                        strokeWidth: 2,
+                        color: Colors.grey.shade500,
+                      ),
+                      onPressed: () => Navigator.pop(dialogContext),
+                    ),
+                  ],
+                ),
+                content: SizedBox(
+                  width: 290,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Select a staff to reassign'
+                        '${selectedBookings.length} '
+                        '${selectedBookings.length == 1 ? 'appointment' : 'appointments'}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+
+                      const SizedBox(height: 22),
+
+                      const Text(
+                        'Staff member',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.black87,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+
+                      const SizedBox(height: 7),
+
+                      CompositedTransformTarget(
+                        link: staffLayerLink,
+                        child: SizedBox(
+                          key: staffButtonKey,
+                          width: 290,
+                          child: OutlinedButton(
+                            onPressed: showStaffDropdown,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.black87,
+                              backgroundColor: Colors.white,
+                              side: const BorderSide(
+                                color: AppTheme.primaryColor,
+                                width: 1,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    staffList
+                                        .firstWhere(
+                                          (staff) =>
+                                              staff['id'] == selectedStaffId,
+                                          orElse: () => {
+                                            'name': 'Select staff',
+                                          },
+                                        )['name']
+                                        .toString(),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.keyboard_arrow_down,
+                                  color: Colors.grey.shade600,
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                actions: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 42,
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.pop(dialogContext),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.primaryColor,
+                              side: const BorderSide(
+                                color: AppTheme.primaryColor,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                            ),
+                            child: const Text(
+                              'Cancel',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.primaryColor,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(width: 20),
+
+                      Expanded(
+                        child: SizedBox(
+                          height: 42,
+                          child: ElevatedButton(
+                            onPressed: selectedStaffId == null
+                                ? null
+                                : () => Navigator.pop(
+                                    dialogContext,
+                                    selectedStaffId,
+                                  ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primaryColor,
+                              disabledBackgroundColor: Colors.grey.shade300,
+                              disabledForegroundColor: Colors.grey.shade500,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                            ),
+                            child: const Text(
+                              'Confirm',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+
+      if (newStaffId == null || !mounted) return;
+
+      final selectedStaff = commonStaff[newStaffId];
+      if (selectedStaff == null) return;
+
+      final staffName = selectedStaff['name'].toString();
+
+      final partner = selectedStaff['partner_id'];
+
+      if (partner is! List || partner.isEmpty) {
+        throw Exception('Staff partner information is unavailable.');
+      }
+
+      final staffPartnerId = partner[0] as int;
+
+      setState(() {
+        _isReassigning = true;
+      });
+
+      final reassignedCount = await provider.bulkReassignBookings(
+        client: client,
+        newStaffId: newStaffId,
+        newStaffPartnerId: staffPartnerId,
+        newStaffName: staffName,
+      );
+
+      if (!mounted) return;
+
+      CustomSnackbar.showSuccess(
+        context,
+        "$reassignedCount appointments reassigned to $staffName.",
+      );
+
+      await _loadBookings();
+    } catch (e) {
+      if (!mounted) return;
+      debugPrint("$e");
+      CustomSnackbar.showError(context, "Failed to reassign appointments: $e");
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isReassigning = false;
+        });
+      }
+    }
+  }
+
+  Widget _buildSelectionToolbar(
+    AppointmentBookingProvider provider,
+    List<AppointmentBookingModel> visibleBookings,
+  ) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      // padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+      height: 55,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: provider.selectedCount == 0
+              ? Colors.grey.shade300
+              : AppTheme.primaryColor,
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                onPressed: provider.exitSelectionMode,
+                icon: const Icon(Icons.close, size: 15),
+                visualDensity: VisualDensity.compact,
+              ),
+              Text(
+                '${provider.selectedCount} selected',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+
+              const Spacer(),
+              SizedBox(
+                height: 35,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    side: provider.selectedCount == 0
+                        ? null
+                        : BorderSide(color: AppTheme.primaryColor),
+                  ),
+                  onPressed: provider.selectedCount == 0
+                      ? null
+                      : () => _confirmBulkCancel(provider),
+                  child: Text(
+                    'Cancel',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: provider.selectedCount == 0
+                          ? null
+                          : AppTheme.primaryColor,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                height: 35,
+                child: ElevatedButton(
+                  onPressed: provider.selectedCount == 0
+                      ? null
+                      : () => _showBulkReassignDialog(provider),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: provider.selectedCount == 0
+                        ? null
+                        : AppTheme.primaryColor,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  // icon: const Icon(Icons.person_outline),
+                  child: const Text(
+                    'Reassign',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -603,6 +1274,8 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                       AppointmentViewToggle(
                         isList: isList,
                         onChanged: (value) async {
+                          bookingProvider.exitSelectionMode();
+
                           setState(() {
                             isList = value;
                             _currentDisplayPage = 0;
@@ -694,7 +1367,14 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
 
             SizedBox(height: 5),
 
-            bookingProvider.isLoading
+            if (bookingProvider.isSelectionMode &&
+                isList &&
+                !bookingProvider.isLoading &&
+                !bookingProvider.isLoadingMore &&
+                !_isReassigning)
+              _buildSelectionToolbar(bookingProvider, visibleBookings),
+
+            (bookingProvider.isLoading || _isReassigning)
                 ? Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -728,6 +1408,10 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                       scrollController: _scrollController,
                       searchText: searchController.text,
                       formatTime: _formatTime,
+
+                      isSelectionMode: bookingProvider.isSelectionMode,
+                      selectedBookingIds: bookingProvider.selectedBookingIds,
+
                       onBookingTap: (booking) {
                         context.pushNamed(
                           AppRoutes.bookingDetail,
@@ -736,6 +1420,14 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                             'onStatusUpdated': _loadBookings,
                           },
                         );
+                      },
+                      onBookingLongPress: (bookingId) {
+                        bookingProvider.startSelection(bookingId);
+                      },
+
+                      // Select or deselect appointment
+                      onBookingSelectionToggle: (bookingId) {
+                        bookingProvider.toggleBookingSelection(bookingId);
                       },
                     ),
                   )

@@ -13,8 +13,12 @@ class AppointmentCard extends StatelessWidget {
   final List<List<dynamic>> serviceIcon;
   final Color? serviceIconColor;
   final VoidCallback? onTap;
+  final VoidCallback? onSelectionToggle;
   final bool isLoading;
   final String? meetingLink;
+
+  final bool isSelected;
+  final bool isSelectionMode;
 
   const AppointmentCard({
     super.key,
@@ -24,11 +28,14 @@ class AppointmentCard extends StatelessWidget {
     this.serviceIcon = HugeIcons.strokeRoundedCalendar04,
     this.serviceIconColor,
     this.onTap,
+    this.onSelectionToggle,
     this.isLoading = false,
     this.clientEmail,
     this.clientPhone,
     this.status,
     this.meetingLink,
+    this.isSelected = false,
+    this.isSelectionMode = false,
   });
 
   static const Color primaryColor = Color(0xFFC03355);
@@ -58,25 +65,72 @@ class AppointmentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+
+    final cardColor = isSelected
+        ? const Color(0xFFFFF6F8)
+        : (isDark ? Colors.grey.shade900 : Colors.white);
+
+    final borderColor = isSelected
+        ? primaryColor
+        : (isDark ? Colors.grey.shade700 : Colors.grey.shade300);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
       child: GestureDetector(
-        onTap: onTap,
-        child: Container(
+        onTap: () {
+          if (isSelectionMode) {
+            onSelectionToggle?.call();
+          } else {
+            onTap?.call();
+          }
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
-            color: isDark ? Colors.grey.shade900 : Colors.white,
+            color: cardColor,
             borderRadius: BorderRadius.circular(16),
-            border: isDark ? Border.all(color: Colors.grey.shade700) : null,
+            border: Border.all(color: borderColor, width: isSelected ? 1.5 : 1),
           ),
-
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Client name and appointment time
+                // Client name, checkbox and appointment time
                 Row(
                   children: [
+                    if (isSelectionMode) ...[
+                      GestureDetector(
+                        onTap: onSelectionToggle,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          height: 20,
+                          width: 20,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? primaryColor
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color: isSelected
+                                  ? primaryColor
+                                  : Colors.grey.shade400,
+                              width: 1,
+                            ),
+                          ),
+                          child: isSelected
+                              ? const Icon(
+                                  Icons.check,
+                                  size: 14,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                )
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+
                     Expanded(
                       child: Text(
                         clientName,
@@ -89,13 +143,17 @@ class AppointmentCard extends StatelessWidget {
                         ),
                       ),
                     ),
+
                     const SizedBox(width: 8),
+
                     const Icon(
                       Icons.access_time_rounded,
                       size: 16,
                       color: Color(0xFF626775),
                     ),
+
                     const SizedBox(width: 6),
+
                     Text(
                       appointmentTime,
                       style: const TextStyle(
@@ -107,16 +165,16 @@ class AppointmentCard extends StatelessWidget {
                 ),
 
                 const SizedBox(height: 12),
-                // Service icon and service name
+
+                // Email
                 Row(
                   children: [
-                    HugeIcon(
+                    const HugeIcon(
                       icon: HugeIcons.strokeRoundedMail01,
                       color: Color(0xFFC1C1C5),
                       size: 18,
                       strokeWidth: 2,
                     ),
-
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -131,17 +189,18 @@ class AppointmentCard extends StatelessWidget {
                     ),
                   ],
                 ),
+
                 const SizedBox(height: 8),
 
+                // Phone
                 Row(
                   children: [
-                    HugeIcon(
+                    const HugeIcon(
                       icon: HugeIcons.strokeRoundedPhoneCall,
                       color: Color(0xFFC1C1C5),
                       size: 18,
                       strokeWidth: 2,
                     ),
-
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -156,17 +215,18 @@ class AppointmentCard extends StatelessWidget {
                     ),
                   ],
                 ),
+
                 const SizedBox(height: 8),
-                // Service icon and service name
+
+                // Service and status
                 Row(
                   children: [
                     HugeIcon(
                       icon: serviceIcon,
-                      color: Color(0xFFC1C1C5),
+                      color: serviceIconColor ?? const Color(0xFFC1C1C5),
                       size: 18,
                       strokeWidth: 2,
                     ),
-
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -179,30 +239,38 @@ class AppointmentCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Container(
-                      height: 18,
-                      width: 65,
-                      decoration: BoxDecoration(
-                        color: Color(0xFFFAEFF3),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Center(
-                        child: Text(
-                          status!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: primaryColor,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
+
+                    if (status != null && status!.isNotEmpty)
+                      Container(
+                        height: 20,
+                        constraints: const BoxConstraints(minWidth: 65),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFAEFF3),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Center(
+                          child: Text(
+                            status!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: primaryColor,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
-                if (meetingLink != null && meetingLink!.isNotEmpty) ...[
+
+                // Meeting link
+                if (meetingLink != null &&
+                    meetingLink!.isNotEmpty &&
+                    meetingLink!.toLowerCase() != 'false') ...[
                   const SizedBox(height: 8),
+
                   Row(
                     children: [
                       const HugeIcon(
@@ -212,52 +280,48 @@ class AppointmentCard extends StatelessWidget {
                         strokeWidth: 2,
                       ),
                       const SizedBox(width: 8),
-                      Container(
-                        height: 30,
-                        width: 280,
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade200,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: Expanded(
-                            child:
-                                (meetingLink == null ||
-                                    meetingLink!.isEmpty ||
-                                    meetingLink == 'false')
-                                ? const Text(
-                                    'No meeting link',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: Colors.grey,
-                                    ),
-                                  )
-                                : SelectableText(
-                                    meetingLink!,
-                                    maxLines: 1,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      decoration: TextDecoration.underline,
-                                    ),
-                                  ),
+
+                      Expanded(
+                        child: Container(
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? Colors.grey.shade800
+                                : Colors.grey.shade200,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          alignment: Alignment.centerLeft,
+                          child: Center(
+                            child: SelectableText(
+                              meetingLink!,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                      SizedBox(width: 6),
-                      Expanded(
-                        child: IconButton(
-                          onPressed: isLoading ? null : _shareAppointment,
-                          icon: const HugeIcon(
-                            icon: HugeIcons.strokeRoundedShare08,
-                            color: AppTheme.primaryColor,
-                            size: 20,
-                          ),
+
+                      const SizedBox(width: 4),
+
+                      IconButton(
+                        constraints: const BoxConstraints(
+                          minWidth: 36,
+                          minHeight: 36,
+                        ),
+                        padding: EdgeInsets.zero,
+                        onPressed: isLoading ? null : _shareAppointment,
+                        icon: const HugeIcon(
+                          icon: HugeIcons.strokeRoundedShare08,
+                          color: AppTheme.primaryColor,
+                          size: 20,
                         ),
                       ),
                     ],
                   ),
-                  // const SizedBox(height: 10),
                 ],
               ],
             ),
