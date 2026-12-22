@@ -210,7 +210,12 @@ class _NewAppointmentTypeScreenState extends State<NewAppointmentTypeScreen> {
         'Appointment type updated successfully.',
       );
 
-      Navigator.pop(context);
+      debugPrint('CREATE: About to pop screen');
+
+      Navigator.of(context).pop(true);
+
+      debugPrint('CREATE: Pop called');
+
     } catch (e) {
       if (!mounted) return;
 

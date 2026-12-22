@@ -5,6 +5,7 @@ import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:lottie/lottie.dart';
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
 import 'package:mobo_appointment_project/core/theme/app_theme.dart';
+import 'package:mobo_appointment_project/features/appointment_type/screens/edit_appointment_type_screen.dart';
 import 'package:mobo_appointment_project/features/appointment_type/screens/new_appointment_type_screen.dart';
 import 'package:mobo_appointment_project/features/appointment_type/services/appointment_type_service.dart';
 import 'package:mobo_appointment_project/features/appointments/widgets/server_error_widget.dart';
@@ -46,7 +47,7 @@ class _AppointmentTypesScreenState extends State<AppointmentTypesScreen> {
       client: client,
     );
 
-    await AppointmentTypeService().inspectUniqueSlots(client);
+    // await AppointmentTypeService().inspectUniqueSlots(client);
   }
 
   Future<void> _shareAppointmentType(
@@ -197,172 +198,230 @@ class _AppointmentTypesScreenState extends State<AppointmentTypesScreen> {
                     .where((name) => name.isNotEmpty)
                     .toList();
 
-                return Card(
-                  color: Colors.white,
-                  elevation: 0,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          left: 12,
-                          top: 12,
-                          right: 12,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  appointmentType.name,
-                                  style: const TextStyle(
-                                    fontSize: 18,
+                return GestureDetector(
+                  onTap: () async {
+                    final result = await context.push<bool>(
+                      '/appointment-type/details/${appointmentType.id}',
+                    );
+
+                    if (result == true && context.mounted) {
+                      await context.read<AppointmentTypeProvider>().fetchAppointmentTypes(
+                        client: context.read<AuthProvider>().client!,
+                      );
+                    }
+                  },
+                  child: Card(
+                    color: Colors.white,
+                    elevation: 0,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            left: 12,
+                            top: 12,
+                            right: 12,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                // mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      appointmentType.name,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    height: 35,
+                                    width: 35,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black12,
+                                          blurRadius: 4,
+                                        ),
+                                      ],
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: IconButton(
+                                      icon: HugeIcon(
+                                        icon: HugeIcons.strokeRoundedPencilEdit02,
+                                        size: 18,
+                                        strokeWidth: 2,
+                                      ),
+                                      onPressed: () async {
+                                        debugPrint('LIST: Opening edit screen');
+
+                                        final result = await Navigator.push<bool>(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => EditAppointmentTypeScreen(
+                                              appointmentTypeId: appointmentType.id,
+                                            ),
+                                          ),
+                                        );
+                                        debugPrint('LIST: Edit screen returned: $result');
+
+                                        debugPrint('LIST: Returned result = $result');
+
+                                        if (result == true && context.mounted) {
+                                          await context.read<AppointmentTypeProvider>().fetchAppointmentTypes(
+                                            client: context.read<AuthProvider>().client!,
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                  SizedBox(width: 8),
+                                  Container(
+                                    height: 35,
+                                    width: 35,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black12,
+                                          blurRadius: 4,
+                                        ),
+                                      ],
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: IconButton(
+                                      icon: HugeIcon(
+                                        icon: HugeIcons.strokeRoundedShare08,
+                                        size: 18,
+                                        strokeWidth: 2,
+                                      ),
+                                      onPressed: () {
+                                        _shareAppointmentType(
+                                          appointmentType.id,
+                                          appointmentType.name,
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: appointmentType.isPublished
+                                      ? AppTheme.primaryColor
+                                      : Colors.grey.withValues(alpha: 0.4),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  appointmentType.isPublished
+                                      ? 'Published'
+                                      : 'Unpublished',
+                                  style: TextStyle(
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w600,
+                                    color: appointmentType.isPublished
+                                        ? Colors.white
+                                        : Colors.black,
                                   ),
                                 ),
-                                Container(
-                                  height: 35,
-                                  width: 35,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black12,
-                                        blurRadius: 4,
-                                      ),
-                                    ],
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: IconButton(
-                                    icon: HugeIcon(
-                                      icon: HugeIcons.strokeRoundedShare08,
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.all(5.0),
+                                    child: HugeIcon(
+                                      color: Colors.grey,
+                                      icon: HugeIcons.strokeRoundedTime04,
                                       size: 18,
                                       strokeWidth: 2,
                                     ),
-                                    onPressed: () {
-                                      _shareAppointmentType(
-                                        appointmentType.id,
-                                        appointmentType.name,
-                                      );
-                                    },
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
+                                  Text(
+                                    'Duration: ${appointmentType.duration == appointmentType.duration.toInt() ? '${appointmentType.duration.toInt()} hour${appointmentType.duration.toInt() == 1 ? '' : 's'}' : '${(appointmentType.duration * 60).toInt()} minutes'}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              decoration: BoxDecoration(
-                                color: appointmentType.isPublished
-                                    ? AppTheme.primaryColor
-                                    : Colors.grey.withValues(alpha: 0.4),
-                                borderRadius: BorderRadius.circular(20),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.all(5.0),
+                                    child: HugeIcon(
+                                      color: Colors.grey,
+                                      icon: HugeIcons.strokeRoundedUserGroup,
+                                      size: 18,
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                  Text(
+                                    staffNames.isEmpty
+                                        ? 'No staff assigned'
+                                        : 'Staff: ${staffNames.join(', ')}',
+                                    style: TextStyle(fontWeight: FontWeight.w500),
+                                  ),
+                                ],
                               ),
-                              child: Text(
-                                appointmentType.isPublished
-                                    ? 'Published'
-                                    : 'Unpublished',
+                            ],
+                          ),
+                        ),
+                        Divider(color: Colors.grey.shade300, thickness: 1.5),
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            left: 12,
+                            right: 12,
+                            top: 5,
+                            bottom: 5,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                "Today's Bookings",
                                 style: TextStyle(
-                                  fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: appointmentType.isPublished
-                                      ? Colors.white
-                                      : Colors.black,
+                                  fontSize: 15,
+                                  color: Colors.grey.shade500,
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.all(5.0),
-                                  child: HugeIcon(
-                                    color: Colors.grey,
-                                    icon: HugeIcons.strokeRoundedTime04,
-                                    size: 18,
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                                Text(
-                                  'Duration: ${appointmentType.duration == appointmentType.duration.toInt() ? '${appointmentType.duration.toInt()} hour${appointmentType.duration.toInt() == 1 ? '' : 's'}' : '${(appointmentType.duration * 60).toInt()} minutes'}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.all(5.0),
-                                  child: HugeIcon(
-                                    color: Colors.grey,
-                                    icon: HugeIcons.strokeRoundedUserGroup,
-                                    size: 18,
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                                Text(
-                                  staffNames.isEmpty
-                                      ? 'No staff assigned'
-                                      : 'Staff: ${staffNames.join(', ')}',
-                                  style: TextStyle(fontWeight: FontWeight.w500),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      Divider(color: Colors.grey.shade300, thickness: 1.5),
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          left: 12,
-                          right: 12,
-                          top: 5,
-                          bottom: 5,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              "Today's Bookings",
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 15,
-                                color: Colors.grey.shade500,
-                              ),
-                            ),
 
-                            Container(
-                              height: 30,
-                              width: 30,
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade100,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  "${provider.todayBookingCounts[appointmentType.id] ?? 0}",
-                                  style: TextStyle(fontWeight: FontWeight.w600),
+                              Container(
+                                height: 30,
+                                width: 30,
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade100,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    "${provider.todayBookingCounts[appointmentType.id] ?? 0}",
+                                    style: TextStyle(fontWeight: FontWeight.w600),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
+                        const SizedBox(height: 8),
+                      ],
+                    ),
                   ),
                 );
               },
@@ -379,8 +438,21 @@ class _AppointmentTypesScreenState extends State<AppointmentTypesScreen> {
             color: Colors.white,
             strokeWidth: 2,
           ),
-          onPressed: () {
-            context.pushNamed(AppRoutes.newAppointmentType);
+
+          onPressed: () async {
+            debugPrint('LIST: Opening new appointment type');
+
+            final result = await context.pushNamed<bool>(
+              AppRoutes.newAppointmentType,
+            );
+
+            debugPrint('LIST: Create screen returned: $result');
+
+            if (result == true && context.mounted) {
+              await context.read<AppointmentTypeProvider>().fetchAppointmentTypes(
+                client: context.read<AuthProvider>().client!,
+              );
+            }
           },
         ),
       ),

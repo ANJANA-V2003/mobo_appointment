@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:mobo_appointment_project/core/theme/app_theme.dart';
 import 'package:mobo_appointment_project/features/appointment_type/models/unique_slot_model.dart';
 import 'package:mobo_appointment_project/features/appointment_type/widgets/appointment_form_field.dart';
 import 'package:mobo_appointment_project/features/appointment_type/widgets/appointment_form_dropdown.dart';
 import 'package:mobo_appointment_project/features/appointment_type/widgets/appointment_section_title.dart';
-import 'package:mobo_appointment_project/features/appointment_type/widgets/calendar_slot_editor.dart';
 import 'package:mobo_appointment_project/features/appointment_type/widgets/non_repeating_slot_editor.dart';
 
 class AppointmentTypeForm extends StatelessWidget {
@@ -39,6 +39,7 @@ class AppointmentTypeForm extends StatelessWidget {
   final int selectedSlotCount;
 
   final Widget memberSelector;
+  final List<UniqueSlotModel> initialSlots;
 
   const AppointmentTypeForm({
     super.key,
@@ -67,13 +68,18 @@ class AppointmentTypeForm extends StatelessWidget {
     required this.onSlotsChanged,
     required this.selectedSlotCount,
     required this.memberSelector,
+    this.initialSlots = const [],
   });
 
   void _showCustomSlotsDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (dialogContext) {
-        return Dialog(backgroundColor: Colors.white,
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(25),
+          ),
+          backgroundColor: Colors.white,
           insetPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 24,
@@ -98,23 +104,24 @@ class AppointmentTypeForm extends StatelessWidget {
                         ),
                       ),
                       IconButton(
-                        onPressed: () =>
-                            Navigator.pop(dialogContext),
+                        onPressed: () => Navigator.pop(dialogContext),
                         icon: const Icon(Icons.close),
                       ),
                     ],
                   ),
                   const Text(
                     'Select dates and times when this appointment '
-                        'can be booked.',
+                    'can be booked.',
                     style: TextStyle(
                       fontSize: 12,
                       color: Colors.grey,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 16),
                   Expanded(
                     child: NonRepeatingSlotEditor(
+                      initialSlots: initialSlots,
                       onChanged: onSlotsChanged,
                     ),
                   ),
@@ -122,9 +129,16 @@ class AppointmentTypeForm extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () =>
-                          Navigator.pop(dialogContext),
-                      child: const Text('Done'),
+                      style: ElevatedButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text(
+                        'Done',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
                     ),
                   ),
                 ],
@@ -169,6 +183,8 @@ class AppointmentTypeForm extends StatelessWidget {
             value: timezone ?? '',
             options: timezones,
             onChanged: onTimezoneChanged,
+            enableSearch: true,
+            maxHeight: 260,
           ),
 
         const AppointmentSectionTitle(title: 'Scheduling'),
@@ -176,11 +192,9 @@ class AppointmentTypeForm extends StatelessWidget {
         AppointmentFormDropdown(
           label: 'Schedule Based On',
           value: scheduleBasedOn,
-          options: const {
-            'users': 'Users',
-            'resources': 'Resources',
-          },
+          options: const {'users': 'Users', 'resources': 'Resources'},
           onChanged: onScheduleBasedOnChanged,
+          maxHeight: 100,
         ),
         const SizedBox(height: 8),
 
@@ -191,11 +205,9 @@ class AppointmentTypeForm extends StatelessWidget {
         AppointmentFormDropdown(
           label: 'Assignment Method',
           value: assignmentMethod,
-          options: const {
-            'auto': 'Automatically',
-            'manual': 'By visitor',
-          },
+          options: const {'auto': 'Automatically', 'manual': 'By visitor'},
           onChanged: onAssignmentMethodChanged,
+          maxHeight: 100,
         ),
         const SizedBox(height: 15),
         AppointmentFormDropdown(
@@ -212,6 +224,7 @@ class AppointmentTypeForm extends StatelessWidget {
               _showCustomSlotsDialog(context);
             }
           },
+          maxHeight: 100,
         ),
 
         if (slotScheduling == 'flexible') ...[
@@ -221,43 +234,24 @@ class AppointmentTypeForm extends StatelessWidget {
               Expanded(
                 child: Text(
                   '$selectedSlotCount slot(s) selected',
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               OutlinedButton.icon(
                 onPressed: () => _showCustomSlotsDialog(context),
-                icon: const Icon(Icons.edit_calendar),
+                icon: HugeIcon(
+                  icon: HugeIcons.strokeRoundedPropertyAdd,
+                  size: 18,
+                  strokeWidth: 2,
+                ),
                 label: const Text('Manage Slots'),
               ),
             ],
           ),
         ],
-
-        // AppointmentFormDropdown(
-        //   label: 'Slot Scheduling',
-        //   value: slotScheduling,
-        //   options: const {
-        //     'weekly': 'Weekly',
-        //     'flexible': 'Custom / Unique Slots',
-        //   },
-        //   onChanged: onSlotSchedulingChanged,
-        // ),
-        //
-        // if (slotScheduling == 'flexible') ...[
-        //   const AppointmentSectionTitle(
-        //     title: 'Custom Available Slots',
-        //   ),
-        //   const Text(
-        //     'Select the dates and times when this appointment can be booked.',
-        //     style: TextStyle(fontSize: 12, color: Colors.grey),
-        //   ),
-        //   const SizedBox(height: 12),
-        //   NonRepeatingSlotEditor(
-        //     onChanged: onSlotsChanged,
-        //   ),
-        //   const SizedBox(height: 8),
-        //   Text('$selectedSlotCount slot(s) selected'),
-        // ],
 
         const AppointmentSectionTitle(title: 'Booking Rules'),
 

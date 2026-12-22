@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobo_appointment_project/features/appointment_type/models/unique_slot_model.dart';
+import 'package:mobo_appointment_project/features/appointment_type/models/weekly_slot_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_type_model.dart';
 import 'package:odoo_rpc/odoo_rpc.dart';
 
@@ -127,6 +128,173 @@ class AppointmentTypeProvider extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<List<UniqueSlotModel>> fetchUniqueSlots({
+    required OdooClient client,
+    required List<int> slotIds,
+  }) async {
+    try {
+      return await _service.fetchUniqueSlots(
+        client: client,
+        slotIds: slotIds,
+      );
+    } catch (e) {
+      _error = e.toString();
+      debugPrint('Fetch unique slots provider error: $e');
+      return [];
+    }
+  }
+
+  Future<List<WeeklySlotModel>> fetchWeeklySlots({
+    required OdooClient client,
+    required List<int> slotIds,
+  }) async {
+    try {
+      return await _service.fetchWeeklySlots(
+        client: client,
+        slotIds: slotIds,
+      );
+    } catch (e) {
+      _error = e.toString();
+      debugPrint('Fetch weekly slots provider error: $e');
+      return [];
+    }
+  }
+
+  Future<bool> updateUniqueSlot({
+    required OdooClient client,
+    required int slotId,
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    try {
+      String formatOdooDate(DateTime date) {
+        return date.toUtc().toIso8601String().replaceFirst('T', ' ').substring(0, 19);
+      }
+
+      final result = await client.callKw({
+        'model': 'appointment.slot',
+        'method': 'write',
+        'args': [
+          [slotId],
+          {
+            'start_datetime': formatOdooDate(start),
+            'end_datetime': formatOdooDate(end),
+          },
+        ],
+        'kwargs': {},
+      });
+
+      return result == true;
+    } catch (e) {
+      debugPrint('UPDATE UNIQUE SLOT ERROR: $e');
+      rethrow;
+    }
+  }
+
+  Future<bool> deleteUniqueSlots({
+    required OdooClient client,
+    required List<int> slotIds,
+  }) async {
+    if (slotIds.isEmpty) return true;
+
+    try {
+      final result = await client.callKw({
+        'model': 'appointment.slot',
+        'method': 'unlink',
+        'args': [slotIds],
+        'kwargs': {},
+      });
+
+      return result == true;
+    } catch (e) {
+      debugPrint('DELETE UNIQUE SLOTS ERROR: $e');
+      rethrow;
+    }
+  }
+
+  Future<void> syncUniqueSlots({
+    required OdooClient client,
+    required int appointmentTypeId,
+    required List<UniqueSlotModel> initialSlots,
+    required List<UniqueSlotModel> updatedSlots,
+    required bool isFlexible,
+  }) async {
+    try {
+      // When switching to Weekly, remove all previous custom slots.
+      if (!isFlexible) {
+        final oldIds = initialSlots
+            .where((slot) => slot.id != null)
+            .map((slot) => slot.id!)
+            .toList();
+
+        if (oldIds.isNotEmpty) {
+          await _service.deleteUniqueSlots(
+            client: client,
+            slotIds: oldIds,
+          );
+        }
+
+        return;
+      }
+
+      // Identify existing slots that were removed.
+      final updatedIds = updatedSlots
+          .where((slot) => slot.id != null)
+          .map((slot) => slot.id!)
+          .toSet();
+
+      final removedIds = initialSlots
+          .where(
+            (slot) =>
+        slot.id != null &&
+            !updatedIds.contains(slot.id),
+      )
+          .map((slot) => slot.id!)
+          .toList();
+
+      // Delete removed slots.
+      if (removedIds.isNotEmpty) {
+        await _service.deleteUniqueSlots(
+          client: client,
+          slotIds: removedIds,
+        );
+      }
+
+      // Update existing slots or create new ones.
+      for (final slot in updatedSlots) {
+        if (slot.id == null) {
+          await _service.createUniqueSlot(
+            client: client,
+            appointmentTypeId: appointmentTypeId,
+            slot: slot,
+          );
+          continue;
+        }
+
+        final original = initialSlots.firstWhere(
+              (oldSlot) => oldSlot.id == slot.id,
+        );
+
+        final hasChanged =
+            !original.start.isAtSameMomentAs(slot.start) ||
+                !original.end.isAtSameMomentAs(slot.end);
+
+        if (hasChanged) {
+          await _service.updateUniqueSlot(
+            client: client,
+            slotId: slot.id!,
+            slot: slot,
+          );
+        }
+      }
+
+      debugPrint('CUSTOM SLOTS SYNCHRONIZED SUCCESSFULLY');
+    } catch (e) {
+      debugPrint('SYNC UNIQUE SLOTS ERROR: $e');
+      rethrow;
     }
   }
 
