@@ -30,6 +30,7 @@ class NewBookingScreen extends StatefulWidget {
 
   @override
   State<NewBookingScreen> createState() => _NewBookingScreenState();
+
 }
 
 class _NewBookingScreenState extends State<NewBookingScreen> {
@@ -104,6 +105,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
       },
     );
   }
+
 
   @override
   void dispose() {

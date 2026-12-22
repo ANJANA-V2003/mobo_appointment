@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mobo_appointment_project/features/appointments/create_booking/screen/new_booking_screen.dart';
+import 'package:mobo_appointment_project/features/appointments/create_appointments/screen/new_booking_screen.dart';
 import 'package:mobo_appointment_project/features/login/provider/auth_provider.dart';
 import 'package:mobo_appointment_project/features/resources/models/resource_model.dart';
 import 'package:mobo_appointment_project/features/resources/models/resource_time_line_model.dart';

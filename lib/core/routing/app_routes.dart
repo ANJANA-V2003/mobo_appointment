@@ -22,4 +22,5 @@ class AppRoutes {
   static const String editDetails = "editDetails";
   static const String appointmentReport = "appointmentReport";
   static const String reportDetails = "reportDetails";
+  static const String newAppointmentType = "newAppointmentType";
 }

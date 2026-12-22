@@ -3,11 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:lottie/lottie.dart';
+import 'package:mobo_appointment_project/core/routing/app_routes.dart';
 import 'package:mobo_appointment_project/core/theme/app_theme.dart';
+import 'package:mobo_appointment_project/features/appointment_type/screens/new_appointment_type_screen.dart';
 import 'package:mobo_appointment_project/features/appointment_type/services/appointment_type_service.dart';
 import 'package:mobo_appointment_project/features/appointments/widgets/server_error_widget.dart';
-import 'package:mobo_appointment_project/features/resources/providers/resource_provider.dart';
-import 'package:mobo_appointment_project/features/resources/services/resource_service.dart';
 import 'package:mobo_appointment_project/shared/widgets/snack_bar/custom_snack_bar.dart';
 import 'package:provider/provider.dart';
 
@@ -41,6 +41,12 @@ class _AppointmentTypesScreenState extends State<AppointmentTypesScreen> {
     await context.read<AppointmentTypeProvider>().fetchAppointmentTypes(
       client: client,
     );
+    // temporary inspect
+    await context.read<AppointmentTypeProvider>().fetchAppointmentTemplates(
+      client: client,
+    );
+
+    await AppointmentTypeService().inspectUniqueSlots(client);
   }
 
   Future<void> _shareAppointmentType(
@@ -51,6 +57,23 @@ class _AppointmentTypesScreenState extends State<AppointmentTypesScreen> {
     final client = authProvider.client;
 
     if (client == null) return;
+    final result = await client.callKw({
+      'model': 'ir.model',
+      'method': 'search_read',
+      'args': [
+        [
+          ['model', 'ilike', 'appointment'],
+        ],
+      ],
+      'kwargs': {
+        'fields': ['name', 'model'],
+        'order': 'model',
+      },
+    });
+
+    for (final item in result) {
+      debugPrint('${item['model']} : ${item['name']}');
+    }
 
     try {
       final invite = await AppointmentTypeService().getOrCreateInvite(
@@ -344,6 +367,20 @@ class _AppointmentTypesScreenState extends State<AppointmentTypesScreen> {
                 );
               },
             );
+          },
+        ),
+        floatingActionButton: FloatingActionButton(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          backgroundColor: AppTheme.primaryColor,
+          child: HugeIcon(
+            icon: HugeIcons.strokeRoundedAdd01,
+            color: Colors.white,
+            strokeWidth: 2,
+          ),
+          onPressed: () {
+            context.pushNamed(AppRoutes.newAppointmentType);
           },
         ),
       ),

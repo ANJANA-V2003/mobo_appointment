@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:mobo_appointment_project/features/appointment_type/models/unique_slot_model.dart';
 import 'package:odoo_rpc/odoo_rpc.dart';
 
 class AppointmentTypeService {
@@ -22,6 +23,15 @@ class AppointmentTypeService {
             'resource_ids',
             'staff_user_ids',
             'is_published',
+            //
+            'appointment_tz',
+            'min_schedule_hours',
+            'min_cancellation_hours',
+            'max_schedule_days',
+            'allow_guests',
+            'auto_confirm',
+            'message_confirmation',
+            'category',
           ],
           'order': 'name asc',
         },
@@ -37,6 +47,142 @@ class AppointmentTypeService {
           .toList();
     } catch (e) {
       debugPrint('Fetch appointment types error: $e');
+      rethrow;
+    }
+  }
+
+
+  Future<List<Map<String, String>>> fetchTimezones({
+    required OdooClient client,
+  }) async {
+    try {
+      final result = await client.callKw({
+        'model': 'appointment.type',
+        'method': 'fields_get',
+        'args': [
+          ['appointment_tz'],
+        ],
+        'kwargs': {
+          'attributes': ['selection'],
+        },
+      });
+
+      if (result is! Map || result['appointment_tz'] == null) {
+        return [];
+      }
+
+      final field = result['appointment_tz'];
+
+      if (field is! Map || field['selection'] is! List) {
+        return [];
+      }
+
+      final selections = field['selection'] as List;
+
+      return selections.map((item) {
+        return {
+          'value': item[0].toString(),
+          'label': item[1].toString(),
+        };
+      }).toList();
+    } catch (e) {
+      debugPrint('Fetch timezones error: $e');
+      rethrow;
+    }
+  }
+
+
+  Future<Map<String, dynamic>> fetchAppointmentTemplates({
+    required OdooClient client,
+  }) async {
+    final result = await client.callKw({
+      'model': 'appointment.type',
+      'method': 'get_appointment_type_templates_data',
+      'args': [],
+      'kwargs': {},
+    });
+
+    return Map<String, dynamic>.from(result);
+  }
+
+  Future<Map<String, dynamic>?> fetchAppointmentTypeById({
+    required OdooClient client,
+    required int appointmentTypeId,
+  }) async {
+    try {
+      final result = await client.callKw({
+        'model': 'appointment.type',
+        'method': 'read',
+        'args': [
+          [appointmentTypeId],
+        ],
+        'kwargs': {
+          'fields': [
+            'id',
+            'name',
+            'active',
+            'is_published',
+
+            // Appointment configuration
+            'appointment_duration',
+            'appointment_tz',
+            'location',
+            'location_id',
+            'event_videocall_source',
+
+            // Scheduling
+            'category',
+            'category_slot_scheduling',
+            'schedule_based_on',
+            'assignment_method',
+            'select_first',
+            'is_date_first',
+
+            // Staff and resources
+            'staff_user_ids',
+            'resource_ids',
+            'manage_capacity',
+            'resource_total_capacity',
+            'user_capacity',
+            'max_bookings',
+
+            // Booking rules
+            'min_schedule_hours',
+            'min_cancellation_hours',
+            'max_schedule_days',
+
+            // Booking options
+            'allow_guests',
+            'auto_confirm',
+            'message_intro',
+            'message_confirmation',
+
+            // Payment
+            'has_payment_step',
+            'product_id',
+            'product_currency_id',
+            'product_lst_price',
+
+            // Related configurations
+            'slot_ids',
+            'question_ids',
+            'reminder_ids',
+
+            // Email templates
+            'booked_mail_template_id',
+            'canceled_mail_template_id',
+            'feedback_mail_template_id',
+          ],
+        },
+      });
+
+      if (result is List && result.isNotEmpty) {
+        return Map<String, dynamic>.from(result.first);
+      }
+
+      return null;
+    } catch (e) {
+      debugPrint('Fetch appointment type by ID error: $e');
       rethrow;
     }
   }
@@ -68,6 +214,88 @@ class AppointmentTypeService {
         .whereType<Map>()
         .map((item) => Map<String, dynamic>.from(item))
         .toList();
+  }
+
+  Future<List<Map<String, dynamic>>> fetchAvailableStaffUsers({
+    required OdooClient client,
+  }) async {
+    try {
+      final result = await client.callKw({
+        'model': 'res.users',
+        'method': 'search_read',
+        'args': [
+          [
+            ['active', '=', true],
+            ['share', '=', false],
+          ],
+        ],
+        'kwargs': {
+          'fields': ['id', 'name', 'partner_id'],
+          'order': 'name asc',
+        },
+      });
+
+      return List<Map<String, dynamic>>.from(
+        result.map((e) => Map<String, dynamic>.from(e)),
+      );
+    } catch (e) {
+      debugPrint('Fetch available staff service error: $e');
+      rethrow;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchAppointmentResources({
+    required OdooClient client,
+  }) async {
+    try {
+      // Inspect available fields on appointment.resource.
+      final fieldsResult = await client.callKw({
+        'model': 'appointment.resource',
+        'method': 'fields_get',
+        'args': [],
+        'kwargs': {
+          'attributes': ['string', 'type'],
+        },
+      });
+
+      if (fieldsResult is! Map) return [];
+
+      final availableFields = fieldsResult.keys.map((e) => e.toString()).toSet();
+
+      final fields = [
+        'id',
+        'name',
+        if (availableFields.contains('capacity')) 'capacity',
+        if (availableFields.contains('active')) 'active',
+      ];
+
+      final domain = <dynamic>[];
+
+      if (availableFields.contains('active')) {
+        domain.add(['active', '=', true]);
+      }
+
+      final result = await client.callKw({
+        'model': 'appointment.resource',
+        'method': 'search_read',
+        'args': [],
+        'kwargs': {
+          'domain': domain,
+          'fields': fields,
+          'order': 'name asc',
+        },
+      });
+
+      if (result is! List) return [];
+
+      return result
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    } catch (e) {
+      debugPrint('Fetch appointment resources error: $e');
+      rethrow;
+    }
   }
 
   Future<Map<int, int>> fetchTodayBookingCounts({
@@ -231,5 +459,203 @@ class AppointmentTypeService {
       debugPrint('Fetch appointment invites error: $e');
       rethrow;
     }
+  }
+
+  Future<bool> updateAppointmentType({
+    required OdooClient client,
+    required int appointmentTypeId,
+    required Map<String, dynamic> values,
+  }) async {
+    try {
+      final result = await client.callKw({
+        'model': 'appointment.type',
+        'method': 'write',
+        'args': [
+          [appointmentTypeId],
+          values,
+        ],
+        'kwargs': {},
+      });
+
+      if (result == true) {
+        debugPrint('Appointment type updated. ID: $appointmentTypeId');
+        return true;
+      }
+
+      return false;
+    } catch (e) {
+      debugPrint('Update appointment type error: $e');
+      rethrow;
+    }
+  }
+
+  Future<dynamic> setupAppointmentTemplate({
+    required OdooClient client,
+    required String templateKey,
+  }) async {
+    try {
+      final result = await client.callKw({
+        'model': 'appointment.type',
+        'method': 'action_setup_appointment_type_template',
+        'args': [templateKey],
+        'kwargs': {},
+      });
+
+      return result;
+    } catch (e) {
+      debugPrint('Setup appointment template error: $e');
+      rethrow;
+    }
+  }
+
+
+  Future<int> createUniqueSlot({
+    required OdooClient client,
+    required int appointmentTypeId,
+    required UniqueSlotModel slot,
+  }) async {
+    try {
+        String odooDatetime(DateTime date) {
+          return '${date.year.toString().padLeft(4, '0')}-'
+              '${date.month.toString().padLeft(2, '0')}-'
+              '${date.day.toString().padLeft(2, '0')} '
+              '${date.hour.toString().padLeft(2, '0')}:'
+              '${date.minute.toString().padLeft(2, '0')}:'
+              '${date.second.toString().padLeft(2, '0')}';
+        }
+
+
+      final values = {
+        'appointment_type_id': appointmentTypeId,
+        'start_datetime': odooDatetime(slot.start),
+        'end_datetime': odooDatetime(slot.end),
+        'slot_type': 'unique',
+        'allday': false,
+      };
+
+        final result = await client.callKw({
+          'model': 'appointment.slot',
+          'method': 'create',
+          'args': [[values]],
+          'kwargs': {},
+        });
+
+        debugPrint('CREATE SLOT RAW RESPONSE: $result');
+
+      // final result = await client.callKw({
+      //   'model': 'appointment.slot',
+      //   'method': 'create',
+      //   'args': [
+      //     [values],
+      //   ],
+      //   'kwargs': {},
+      // });
+      //
+      // debugPrint('CREATED UNIQUE SLOT: $result');
+
+      if (result is List && result.isNotEmpty) {
+        return result.first as int;
+      }
+
+      if (result is int) {
+        return result;
+      }
+
+      throw Exception('Unexpected slot creation response: $result');
+    } catch (e) {
+      debugPrint('Create unique slot error: $e');
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> actionEditCustomSlots({
+    required OdooClient client,
+    required int appointmentTypeId,
+  }) async {
+    try {
+      final result = await client.callKw({
+        'model': 'appointment.type',
+        'method': 'action_edit_custom_slots',
+        'args': [
+          [appointmentTypeId],
+        ],
+        'kwargs': {
+          'context': {
+            'lang': 'en_US',
+            'tz': 'Asia/Kolkata',
+            'uid': 2,
+            'allowed_company_ids': [1],
+          },
+        },
+      });
+
+      debugPrint('CUSTOM SLOT ACTION RESULT: $result');
+
+      if (result is Map) {
+        return Map<String, dynamic>.from(result);
+      }
+
+      throw Exception('Unexpected custom slot action response: $result');
+    } catch (e) {
+      debugPrint('Action edit custom slots error: $e');
+      rethrow;
+    }
+  }
+
+
+  // temporary
+  Future<void> inspectSchedulingFields(OdooClient client) async {
+    final result = await client.callKw({
+      'model': 'appointment.type',
+      'method': 'fields_get',
+      'args': [
+        [
+          'category_slot_scheduling',
+        ],
+      ],
+      'kwargs': {
+        'attributes': [
+          'string',
+          'type',
+          'selection',
+        ],
+      },
+    });
+
+    debugPrint('SCHEDULING FIELDS: $result');
+  }
+  Future<void> inspectUniqueSlots(
+      OdooClient client,
+      // int appointmentTypeId,
+      ) async {
+    // final result = await client.callKw({
+    //   'model': 'appointment.type',
+    //   'method': 'read',
+    //   'args': [
+    //     [60],
+    //     ['id', 'category', 'category_slot_scheduling', 'slot_ids'],
+    //   ],
+    //   'kwargs': {},
+    // });
+    //
+    // debugPrint('FINAL CUSTOM TYPE CHECK: $result');
+    final slotResult = await client.callKw({
+      'model': 'appointment.slot',
+      'method': 'search_read',
+      'args': [
+        [['id', '=', 676]],
+      ],
+      'kwargs': {
+        'fields': [
+          'id',
+          'appointment_type_id',
+          'start_datetime',
+          'end_datetime',
+          'slot_type',
+        ],
+      },
+    });
+
+    debugPrint('FINAL CUSTOM SLOT CHECK: $slotResult');
   }
 }

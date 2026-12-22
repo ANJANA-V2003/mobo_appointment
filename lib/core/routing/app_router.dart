@@ -5,7 +5,8 @@ import 'package:hugeicons/styles/stroke_rounded.dart';
 
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
 import 'package:mobo_appointment_project/features/appointment_type/screens/appointment_types_screen.dart';
-import 'package:mobo_appointment_project/features/appointments/create_booking/screen/new_booking_screen.dart';
+import 'package:mobo_appointment_project/features/appointment_type/screens/new_appointment_type_screen.dart';
+import 'package:mobo_appointment_project/features/appointments/create_appointments/screen/new_booking_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/edit_appointment/screens/edit_appointment_details_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/models/appointment_resource_model.dart';
 import 'package:mobo_appointment_project/features/appointments/screens/appointment_chatter_screen.dart';
@@ -163,6 +164,12 @@ final GoRouter appRouter = GoRouter(
       path: '/new-bookings',
       name: AppRoutes.newBookings,
       builder: (context, state) => const NewBookingScreen(),
+    ),
+
+    GoRoute(
+      path: '/new-appointment-type',
+      name: AppRoutes.newAppointmentType,
+      builder: (context, state) => const NewAppointmentTypeScreen(),
     ),
     GoRoute(
       path: '/customer-search',

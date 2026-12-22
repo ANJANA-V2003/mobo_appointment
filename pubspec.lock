@@ -613,6 +613,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.2"
+  infinite_calendar_view:
+    dependency: "direct main"
+    description:
+      name: infinite_calendar_view
+      sha256: e23e2830bc1397022b4456edf6a2596cfd78eb00cc841bb529c99a488fbbc7cd
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.15.0"
   intl:
     dependency: transitive
     description:
@@ -1194,6 +1202,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.14"
+  timetide:
+    dependency: "direct main"
+    description:
+      name: timetide
+      sha256: "1f9c7443178cbb617f5e29527320e74051bbd96efacc99e45b0c5b52429e9a43"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.2.1"
   timezone:
     dependency: "direct main"
     description:

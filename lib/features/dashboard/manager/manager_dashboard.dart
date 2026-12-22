@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
 import 'package:mobo_appointment_project/core/theme/app_theme.dart';
-import 'package:mobo_appointment_project/features/appointments/create_booking/screen/new_booking_screen.dart';
+import 'package:mobo_appointment_project/features/appointments/create_appointments/screen/new_booking_screen.dart';
 import 'package:mobo_appointment_project/features/appointments/models/card_models/booking_type_count_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/card_models/no_show_model.dart';
 import 'package:mobo_appointment_project/features/appointments/models/card_models/staff_calendar/staff_calendar_service.dart';
