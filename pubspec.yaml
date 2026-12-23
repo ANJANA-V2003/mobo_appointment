@@ -61,6 +61,8 @@ dependencies:
   lottie: ^3.8.2
   share_plus: ^13.3.1
   timetide: ^1.2.0
+  webview_flutter: ^4.14.1
+  material_ui: ^1.14.0
 
 
 

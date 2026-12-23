@@ -3,6 +3,7 @@ class AppRoutes {
   static const String getStarted = "getStarted";
   static const String serverLogin = "serverLogin";
   static const String credentialLogin = "credentialLogin";
+  static const String resetPassword = "resetPassword";
   static const String dashboard = "dashboard";
   static const String profile = "profile";
   static const String profileDetails = "profileDetails";

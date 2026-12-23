@@ -169,21 +169,21 @@ class _LoginScreenCredentialsPageState
         context.go('/staff/dashboard');
         break;
 
-        // Only internal users need the backend module check.
-        await authProvider.checkAppointmentModule();
-
-        if (!mounted) return;
-
-        if (authProvider.isModuleInstalled) {
-          if (roleProvider.role == UserRole.manager) {
-            context.goNamed(AppRoutes.dashboard);
-          } else {
-            context.go('/staff/dashboard');
-          }
-        } else {
-          _showModuleNotInstalledDialog();
-        }
-        break;
+        // // Only internal users need the backend module check.
+        // await authProvider.checkAppointmentModule();
+        //
+        // if (!mounted) return;
+        //
+        // if (authProvider.isModuleInstalled) {
+        //   if (roleProvider.role == UserRole.manager) {
+        //     context.goNamed(AppRoutes.dashboard);
+        //   } else {
+        //     context.go('/staff/dashboard');
+        //   }
+        // } else {
+        //   _showModuleNotInstalledDialog();
+        // }
+        // break;
 
       case null:
         break;
@@ -277,7 +277,7 @@ class _LoginScreenCredentialsPageState
                               Text(
                                 "Sign In",
                                 style: TextStyle(
-                                  fontFamily: GoogleFonts.manrope().fontFamily,
+                                  fontFamily: GoogleFonts.montserrat().fontFamily,
                                   color: AppTheme.white,
                                   fontSize: 22,
                                   fontWeight: FontWeight.bold,
@@ -404,7 +404,15 @@ class _LoginScreenCredentialsPageState
                                   mainAxisAlignment: MainAxisAlignment.end,
                                   children: [
                                     TextButton(
-                                      onPressed: () {},
+                                      onPressed: () {
+                                        context.pushNamed(
+                                          AppRoutes.resetPassword,
+                                          extra: {
+                                            'serverUrl': widget.serverUrl,
+                                            'database': widget.database,
+                                          }
+                                        );
+                                      },
                                       child: Text(
                                         "Forgot Password?",
                                         style: TextStyle(

@@ -23,6 +23,7 @@ import 'package:mobo_appointment_project/features/dashboard/staff/search_custome
 import 'package:mobo_appointment_project/features/dashboard/staff/staff_dashboard.dart';
 
 import 'package:mobo_appointment_project/features/get_started/get_started_screen.dart';
+import 'package:mobo_appointment_project/features/login/forgot_password/screens/reset_password_screen.dart';
 import 'package:mobo_appointment_project/features/login/screens/login_screen_credentials_page.dart';
 import 'package:mobo_appointment_project/features/login/screens/login_screen_server_page.dart';
 import 'package:mobo_appointment_project/features/profile/screens/profile_details_screen.dart';
@@ -52,7 +53,7 @@ final List<BottomNavigationBarItem> managerItems = [
     label: 'Appointments',
   ),
   const BottomNavigationBarItem(
-    icon: HugeIcon(icon:HugeIcons.strokeRoundedAnalytics01),
+    icon: HugeIcon(icon: HugeIcons.strokeRoundedAnalytics01),
     label: 'Reports',
   ),
   // const BottomNavigationBarItem(
@@ -139,6 +140,18 @@ final GoRouter appRouter = GoRouter(
         );
       },
     ),
+    GoRoute(
+      path: '/reset-password',
+      name: AppRoutes.resetPassword,
+      builder: (context, state) {
+        final data = state.extra as Map<String, dynamic>?;
+
+        return ResetPasswordScreen(
+          serverUrl: data?['serverUrl'] ?? '',
+          database: data?['database'] ?? '',
+        );
+      },
+    ),
 
     GoRoute(
       path: '/profile',
@@ -178,9 +191,7 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) {
         final id = int.parse(state.pathParameters['id']!);
 
-        return AppointmentTypeDetailScreen(
-          appointmentTypeId: id,
-        );
+        return AppointmentTypeDetailScreen(appointmentTypeId: id);
       },
     ),
 
@@ -215,9 +226,7 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) {
         final booking = state.extra as AppointmentBookingModel;
 
-        return EditAppointmentDetailsScreen(
-          booking: booking,
-        );
+        return EditAppointmentDetailsScreen(booking: booking);
       },
     ),
 
@@ -227,10 +236,7 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) {
         final bookings = state.extra as List<AppointmentBookingModel>;
 
-        return ReportDetailsScreen(
-          title: 'Report Details',
-          bookings: bookings,
-        );
+        return ReportDetailsScreen(title: 'Report Details', bookings: bookings);
       },
     ),
 
@@ -317,8 +323,7 @@ final GoRouter appRouter = GoRouter(
             GoRoute(
               path: '/manager/report',
               name: AppRoutes.appointmentReport,
-              builder: (context, state) =>
-                 ReportingScreen(),
+              builder: (context, state) => ReportingScreen(),
             ),
           ],
         ),
