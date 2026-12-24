@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+// import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:mobo_appointment_project/core/providers/role_provider.dart';
 import 'package:mobo_appointment_project/core/theme/theme_provider.dart';
@@ -54,7 +55,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
     return MaterialApp.router(
-      localizationsDelegates: const [
+      localizationsDelegates:  [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,

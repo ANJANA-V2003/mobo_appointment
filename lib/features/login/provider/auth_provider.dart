@@ -86,6 +86,69 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // changes
+
+  // LOGIN USING WEBVIEW SESSION (2FA)
+  Future<bool> loginWithSessionId({
+    required String serverUrl,
+    required String database,
+    required String username,
+    required String sessionId,
+  }) async {
+    isLoading = true;
+    errorMessage = null;
+    moduleError = null;
+    isModuleInstalled = false;
+    shouldOpenServerLogin = false;
+
+    notifyListeners();
+
+    try {
+      final result = await _authService.loginWithSessionId(
+        serverUrl: serverUrl,
+        database: database,
+        sessionId: sessionId,
+      );
+
+      debugPrint('STEP 1: ODOO CLIENT CREATED');
+
+      _client = result.client;
+      _session = result.session;
+
+      debugPrint('STEP 2: CLIENT AND SESSION ASSIGNED');
+
+      await _sessionService.saveSession(_session!);
+      debugPrint('STEP 3: SESSION SAVED');
+
+      await _sessionService.saveServerDetails(
+        serverUrl: serverUrl,
+        database: database,
+        username: username,
+      );
+      debugPrint('STEP 4: SERVER DETAILS SAVED');
+
+      await checkAppointmentModule();
+      debugPrint('STEP 5: APPOINTMENT MODULE CHECK COMPLETED');
+
+      return true;
+
+    } catch (e) {
+      errorMessage = e.toString();
+
+      _client?.close();
+      _client = null;
+      _session = null;
+
+      await _sessionService.clearSession();
+
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+
   Future<void> checkAppointmentModule() async {
     if (_client == null) return;
 

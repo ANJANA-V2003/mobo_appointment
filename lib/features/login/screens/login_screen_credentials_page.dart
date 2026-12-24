@@ -8,6 +8,7 @@ import 'package:mobo_appointment_project/core/constants/user_role.dart';
 import 'package:mobo_appointment_project/core/providers/role_provider.dart';
 import 'package:mobo_appointment_project/core/routing/app_routes.dart';
 import 'package:mobo_appointment_project/core/theme/app_theme.dart';
+import 'package:mobo_appointment_project/features/login/Two_Factor_Authentication/screens/totp_auth_flow.dart';
 import 'package:mobo_appointment_project/features/login/models/login_model.dart';
 import 'package:mobo_appointment_project/features/login/provider/auth_provider.dart';
 import 'package:mobo_appointment_project/shared/widgets/form/app_text_field.dart';
@@ -120,74 +121,91 @@ class _LoginScreenCredentialsPageState
   }
 
   Future<void> handleLogin() async {
-    setState(() {
-      _showErrorIcon = true;
-    });
-
-    if (!formKey.currentState!.validate()) {
-      return;
-    }
+    if (!formKey.currentState!.validate()) return;
 
     final credentials = LoginModel(
       userName: emailController.text.trim(),
+      // email: emailController.text.trim(),
       password: passwordController.text,
     );
 
     final authProvider = context.read<AuthProvider>();
 
-    final success = await authProvider.login(
-      serverUrl: widget.serverUrl,
-      database: widget.database,
-      credentials: credentials,
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TotpAuthFlow(
+          serverUrl: widget.serverUrl,
+          username: credentials.userName,
+          password: credentials.password,
+          database: widget.database, // changes
+
+          onAuthenticated: (sessionId) async {
+            final success = await authProvider.loginWithSessionId(
+              serverUrl: widget.serverUrl,
+              database: widget.database,
+              username: credentials.userName,
+              sessionId: sessionId,
+            );
+
+
+            if (!success) {
+              throw Exception(authProvider.errorMessage ?? 'Login failed.');
+            }
+
+            if (!context.mounted) return;
+
+            final client = authProvider.client!;
+
+            debugPrint(
+              'CLIENT SESSION EXISTS: ${client.sessionId != null}',
+            );
+
+            debugPrint(
+              'CLIENT SESSION ID MATCHES: '
+                  '${client.sessionId?.id == sessionId}',
+            );
+
+            try {
+              final result = await client.callRPC(
+                '/web/session/get_session_info',
+                'call',
+                {},
+              );
+
+              debugPrint('RPC SESSION TEST SUCCESS: $result');
+            } catch (e, stackTrace) {
+              debugPrint('RPC SESSION TEST FAILED: $e');
+              debugPrint('$stackTrace');
+              rethrow;
+            }
+
+            final roleProvider = context.read<RoleProvider>();
+            await roleProvider.detectRole(client);
+
+            if (!context.mounted) return;
+
+            Navigator.of(context).pop();
+
+            if (roleProvider.isManager) {
+              context.goNamed(AppRoutes.dashboard);
+            } else {
+              context.go('/staff/dashboard');
+            }
+          },
+
+
+          onError: (message) {
+            if (!context.mounted) return;
+
+            Navigator.of(context).pop();
+
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(message)));
+          },
+        ),
+      ),
     );
-
-    if (!mounted) return;
-
-    if (!success) return;
-
-    final client = authProvider.client;
-
-    if (client == null) return;
-
-    // Step 1: Detect the logged-in user's role.
-    final roleProvider = context.read<RoleProvider>();
-
-    await roleProvider.detectRole(client);
-
-    if (!mounted) return;
-
-    // Step 2: Navigate according to the role.
-    switch (roleProvider.role) {
-      // case UserRole.customer:
-      //   context.go('/customer/home');
-      //   break;
-
-      case UserRole.manager:
-        context.goNamed(AppRoutes.dashboard);
-        break;
-      case UserRole.staff:
-        context.go('/staff/dashboard');
-        break;
-
-        // // Only internal users need the backend module check.
-        // await authProvider.checkAppointmentModule();
-        //
-        // if (!mounted) return;
-        //
-        // if (authProvider.isModuleInstalled) {
-        //   if (roleProvider.role == UserRole.manager) {
-        //     context.goNamed(AppRoutes.dashboard);
-        //   } else {
-        //     context.go('/staff/dashboard');
-        //   }
-        // } else {
-        //   _showModuleNotInstalledDialog();
-        // }
-        // break;
-
-      case null:
-        break;
-    }
   }
 
   @override
@@ -277,7 +295,8 @@ class _LoginScreenCredentialsPageState
                               Text(
                                 "Sign In",
                                 style: TextStyle(
-                                  fontFamily: GoogleFonts.montserrat().fontFamily,
+                                  fontFamily:
+                                      GoogleFonts.montserrat().fontFamily,
                                   color: AppTheme.white,
                                   fontSize: 22,
                                   fontWeight: FontWeight.bold,
@@ -410,7 +429,7 @@ class _LoginScreenCredentialsPageState
                                           extra: {
                                             'serverUrl': widget.serverUrl,
                                             'database': widget.database,
-                                          }
+                                          },
                                         );
                                       },
                                       child: Text(
